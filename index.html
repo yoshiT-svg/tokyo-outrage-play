@@ -4936,7 +4936,7 @@ html[lang="en"] .np .rec dl {
 <script>
 (()=>{
 'use strict';
-const BUILD_ID='d74eb24284';window.__BUILD=BUILD_ID;
+const BUILD_ID='abe50e4b06';window.__BUILD=BUILD_ID;
 // 共通の土台：DOM参照・保存(store)・乱数(RR)・数学ヘルパー
 const $ = id => document.getElementById(id);
 const cv = $('c');
@@ -42094,7 +42094,7 @@ function buildHome3D(B, o, F, M, v0, Hh) {
   LAMPS.push({ x: F.W2(0, v0 - 14)[0], z: F.W2(0, v0 - 14)[1], y: 22, ch: chIdx(o.cx, o.cy) });
   sitePad3D(B, o.site.s);
 }
-// 小拠点（事務所）：黒い壁の小さな事務所・瓦の屋根・提灯・看板。持ち主は旗の色で示す（sitesFX3D）
+// 小拠点（事務所）：黒い壁の小さな事務所・瓦の屋根・提灯・看板。持ち主は旗の色で示し、自組織が奪うと看板に自組織名が重なる（sitesFX3D）
 function buildKoban3D(B, o) {
   const s = o.site,
     Hh = 24;
@@ -42258,6 +42258,42 @@ function sitesFX3D(R_, U_, vis) {
         beam(DYN, p[0], 0.8, p[1], p[0], 58, p[1], 0.7, C('#cfd4d8'), 11);
         policeFlag(DYN, b.F, u, SW + 8, 57, 26, 17, t, col, '#17171b');
       }
+    // 奪った拠点の看板：自組織が持ち主の間だけ、元の看板の上に自組織名（CLAN_KEY）の看板を重ね描きする。
+    // 毎フレーム描くので、奪った瞬間に切り替わり、敵に奪われれば自動で消え、組名変更も clanSign() の atlas 再描画で追随する。
+    // DYN でも静的バッファと同じシェーダ／atlas（uAtlas）で描かれるため、f=3 の signFace/siteSign がそのまま使える。
+    if (f === 'me' && b.k !== 'home') {
+      const ca = atlas.map[CLAN_KEY];
+      if (ca && ca.h) {
+        if (b.k === 'kb') {
+          // 小拠点：buildKoban3D の『事務所』看板2面と同位置、外側へ0.8ずらす（signFace 自身の0.4押し出しと合わせて Z ファイティング回避）
+          const o = b.o,
+            fx = b.s.sx,
+            fy = b.s.sy,
+            cx = fx > 0 ? o.x1 : o.x0,
+            cy = fy > 0 ? o.y1 : o.y0,
+            cc = C('#17120e');
+          signFace(DYN, cx + fx * 1.1, o.cy, -fx, 0, 20, 15, 21, ca.h, cc);
+          signFace(DYN, o.cx, cy + fy * 1.1, 0, -fy, 22, 15, 21, ca.h, cc);
+        } else if (b.k === 'hq' && b.F && b.o.site) {
+          // 敵本部：buildGhq3D の勢力名 siteSign と同位置、v を道路側（小さい方）へ0.8ずらす。背景色は元の看板と同じ
+          const o = b.o,
+            F = b.F,
+            Hh = HG(o.h);
+          const fr = F.vx ? (F.vx > 0 ? o.x0 - F.ox : F.ox - o.x1) : F.vy > 0 ? o.y0 - F.oy : F.oy - o.y1;
+          const v0 = Math.abs(fr),
+            half = (Math.abs(F.ux) ? o.x1 - o.x0 : o.y1 - o.y0) / 2,
+            fac = o.site.fac;
+          if (fac === 'raimon') siteSign(DYN, F, 0, v0 - 2.0, 70, Hh - 12, Hh - 2, CLAN_KEY, C('#f4e0b0'));
+          else if (fac === 'ginsei') siteSign(DYN, F, 0, v0 - 1.4, 60, 16, 26, CLAN_KEY, C('#e0e0e0'));
+          else if (fac === 'maru') siteSign(DYN, F, 0, v0 - 1.4, 90, 10, 20, CLAN_KEY, C('#4fc3f7'));
+          else if (fac === 'kabuki') siteSign(DYN, F, 0, v0 - 2.0, 80, Hh - 14, Hh - 2, CLAN_KEY, C('#ff2bd6'));
+          else if (fac === 'fukuro') siteSign(DYN, F, half * 0.45, v0 - 1.4, 50, 16, 26, CLAN_KEY, C('#8bc34a'));
+          else if (fac === 'akiba') siteSign(DYN, F, 0, v0 - 1.6, 80, Hh + 2, Hh + 14, CLAN_KEY, C('#00e5ff'));
+          else if (fac === 'kokuryu') siteSign(DYN, F, 0, v0 - 2.0, 60, Hh - 16, Hh - 6, CLAN_KEY, C('#ffd54f'));
+          else if (fac === 'cross') siteSign(DYN, F, half * 0.4, v0 - 1.6, 40, 26, 32, CLAN_KEY, C('#ffe082'));
+        }
+      }
+    }
     // 遠くからの目印：敵の拠点は細い光の柱
     const d = hyp(b.x - player.x, b.y - player.y);
     if (d > 150 && d < 2200) {

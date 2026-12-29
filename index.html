@@ -4936,7 +4936,7 @@ html[lang="en"] .np .rec dl {
 <script>
 (()=>{
 'use strict';
-const BUILD_ID='f185d9f0e3';window.__BUILD=BUILD_ID;
+const BUILD_ID='a66aa7ca8c';window.__BUILD=BUILD_ID;
 // 共通の土台：DOM参照・保存(store)・乱数(RR)・数学ヘルパー
 const $ = id => document.getElementById(id);
 const cv = $('c');
@@ -7945,7 +7945,7 @@ const BAL = {
     max: 2, // 同時に起きる数（抗争とは別枠）
     gap: [22, 40], // 次が起きるまでの秒
     r: [420, 1000], // 自分からの距離（px）
-    near: 28, // ケンカの仲裁・保護・切符：話しかけられる距離（7m）
+    near: 28, // ケンカの仲裁・保護・取り立て：話しかけられる距離（7m）
     talk: 1.6, // ケンカの仲裁・保護にかかる秒（その間は離れない）
     wait: 150, // ケンカの仲裁・モメる客を放っておくと終わる秒
     runSp: 54, // 逃げる人の速さ（27km/h。徒歩の自分は40km/h）
@@ -8064,12 +8064,12 @@ const YE = {
 const YZ = {
   raid: { need: 90, seize: 0.25, bribe: [5000, 12000, 30000, 60000], heatOff: 2 }, // 手配度★5が need 秒続くとガサ入れ。逃がす=金庫の seize 割合を没収
   vault: { rate: 0.3, min: 500, bonus: 0.1, ambush: [0.25, 0.85], t: 420, lose: 0.5 }, // みかじめの rate 割合が金庫へ。護送の ambush 確率は金額で [小額時, 大額時]
-  counter: { win: 3.5, mul: 2.5, rng: 110, morale: 6 }, // 見切り：予告を避けて rng 以内なら win 秒のあいだ組長への次弾が mul 倍。下っ端は morale 秒 rush 気味に士気アップ
+  counter: { win: 3.5, mul: 2.5, rng: 110, morale: 6 }, // 見切り：予告を避けて rng 以内なら win 秒のあいだ組長への次の一撃（銃・近接とも）が mul 倍。下っ端は morale 秒 rush 気味に士気アップ
   perk: { modOff: 0.8, frontMul: 1.25, generic: 0.05 }, // 秋葉原=改造費 modOff 倍・銀座=フロント収入 frontMul 倍・汎用=その拠点の収入+generic
   trust: { start: 50, miwari: 3, yojin: 5, harsh: -6, gentle: 4, hi: 70, warn: 20, incLo: 0.8, incHi: 1.2 }, // 仁義メーター（地区ごと 0〜100）
   season: { matsuriMiwari: 1.5, shogatsuSaiken: 0.7, nenmatsuHeat: 0.6 }, // 夏祭り=見回り増・正月=回収減・年末=手配の下がり方が遅い
   trait: { gunDmg: 1.2, toughHp: 1.25, guardHold: 0.05, negOff: 0.8, negSaiken: 1.25 },
-  bond: { loy0: 50, warUp: 4, loyUp: 6, decay: 1, decayT: 120, linkLoy: 70, linkP: 0.3, eps: [3, 8, 15] }, // 一緒に戦うと忠誠+、放置で少し下がる。忠誠 linkLoy 以上で連携技
+  bond: { loy0: 50, loyUp: 6, decay: 1, decayT: 120, linkLoy: 70, linkP: 0.3, eps: [3, 8, 15] }, // 一緒に戦うと忠誠+（empire.js の固定+2）、絆エピソードで loyUp 上がる。放置で少し下がる。忠誠 linkLoy 以上で連携技
   zen: { kf: 0.3, dmg: 0.3 } // 全面抗争：敵の打たれ強さ・攻撃力が ng と別に上がる
 };
 const MOD_W = ['pistol', 'smg', 'rifle', 'sniper', 'rocket'];
@@ -8115,6 +8115,7 @@ const YK0 = () => ({
   bossWin: 0, // 組長を倒した数
   bossFlaw: 0, // 無傷で組長を倒した数
   raidT: 0, // 手配度★5が続いた秒
+  gasaBase: null, // ガサ入れの対象拠点の id（守備中だけ残る。決着したら必ず null に戻す）
   zen: 0, // 全面抗争モード中か
   epsSeen: {} // 絆エピソードを見た組員 { 名前: 回数 }
 });
@@ -14042,7 +14043,7 @@ function brawl(o) {
     if (!main) return null;
     facs = [main];
     if (nf > 1) facs.push(...pickRivals(o.x, o.y, 1, [main]));
-    if (!quietAt(o.x, o.y)) facs.push('police');
+    if (!quietAt(o.x, o.y) && !facs.includes('police')) facs.push('police');
   }
   const inc = spawnIncident({
     type: size,
@@ -14302,7 +14303,8 @@ function brawlWin(inc) {
   if (inc.kind === 'def') {
     if (inc.gasa) {
       YK.heat = Math.max(0, YK.heat - YZ.raid.heatOff);
-      delete YK.gasaBase;
+      YK.gasaBase = null;
+      ykSave();
       return `🛡 ${baseName(b)}を守り抜いた（ガサ入れを退けた。手配度ダウン）`;
     }
     return `🛡 ${baseName(b)}を守り抜いた`;
@@ -14371,13 +14373,14 @@ function baseLost(b, f) {
   } else {
     baseSet(b, f, true);
     if (typeof chronAdd === 'function') chronAdd(`🏳 ${baseName(b)}を${FAC[f].n}に奪われた`);
-    if (YK.gasaBase === b.id) {
+    // ガサ入れの没収は gasaFail（v4.js）が担う。ここは「いまガサ入れの守備対象として残っている場合」だけの安全網
+    if (YK.gasaBase === b.id && INC.some(i => i.gasa && i.base === b)) {
       const lost = Math.round((YK.vault[b.id] || 0) * YZ.raid.seize);
       if (lost) {
         YK.vault[b.id] -= lost;
         showMsg(`🚨 ガサ入れで金庫から${yen(lost)}を没収された…`, 3.2);
       }
-      delete YK.gasaBase;
+      YK.gasaBase = null;
     }
     showBanner('🏳 拠点を奪われた', `${baseName(b)} → ${FAC[f].n}`, '#ff5252');
     showMsg(`🏳 ${baseName(b)}を${FAC[f].n}に奪われた…（カチコミで取り返せる）`, 3.4);
@@ -14398,7 +14401,15 @@ function brawlTimeout(inc) {
       const n = menLose(b, Math.ceil(bGuard(b) * 0.2));
       showBanner('🛡 舎弟が守り切った', `${baseName(b)}${n ? `（舎弟${n}人が離脱）` : ''}`, '#69f0ae');
       showMsg(`🛡 ${baseName(b)}は舎弟だけで${FAC[inc.facs[0]].n}を追い返した`, 3);
-    } else baseLost(b, inc.facs[0]);
+      if (inc.gasa) {
+        // ガサ入れも舎弟が退けた：守備成功として決着させる
+        YK.heat = Math.max(0, YK.heat - YZ.raid.heatOff);
+        YK.gasaBase = null;
+        ykSave();
+        showMsg(`🛡 ${baseName(b)}の舎弟がガサ入れを退けた（手配度ダウン）`, 3);
+      }
+    } else if (inc.gasa) gasaFail(b); // ガサ入れで守り切れなかった：拠点は取られず金庫の一部だけ没収
+    else baseLost(b, inc.facs[0]);
   } else if (inc.kind === 'war') {
     const w = RR() < 0.5 ? 0 : 1,
       win = inc.facs[w],
@@ -14428,7 +14439,10 @@ function brawlOver(inc) {
 function brawlLose() {
   for (const inc of INC) {
     if (inc.done || !inc.kind) continue;
-    if (inc.kind === 'def' && inc.base.k !== 'home') baseLost(inc.base, inc.facs[0]);
+    if (inc.kind === 'def' && inc.base.k !== 'home') {
+      if (inc.gasa) gasaFail(inc.base); // ガサ入れ中に倒れた：金庫の一部を没収されて決着（拠点は取られない）
+      else baseLost(inc.base, inc.facs[0]);
+    }
     brawlOver(inc);
   }
 }
@@ -14533,15 +14547,22 @@ function updateOutrage(dt) {
     if (YT.def <= 0) {
       YT.def = lerp(YB.defGap[0], YB.defGap[1], RR()) * (YK.kan === 1 ? 0.6 : 1);
       if (!INC.some(i => i.kind === 'def' && !i.done)) {
-        // 仁義が高い地区は、店の者が早めに知らせてくれる（襲撃が少し遅れる）
-        if (!YT.defWarned && typeof trustAt === 'function' && BASES.some(b => baseOwner(b) === 'me' && trustAt(b.x, b.y) >= YZ.trust.hi)) {
-          YT.defWarned = 1;
-          YT.def = YZ.trust.warn;
-          showMsg('📞 「兄貴、よそ者がシマを嗅ぎ回ってます」店の者の知らせだ（襲撃が近い）', 3.4);
-          SND.radio();
-        } else {
+        if (YT.defWarned) {
+          // 知らせ済み：予告どおり襲撃を始める（対象は予告時に決めた拠点）
+          const tb = YT.defTarget;
           YT.defWarned = 0;
-          startDef();
+          YT.defTarget = null;
+          startDef(tb ? { base: tb } : {});
+        } else {
+          // 襲撃対象は startDef と同じ重みで先に決める。その拠点のある地区の仁義が高い時だけ、店の者が早めに知らせてくれる（襲撃が少し遅れる）
+          const tb = typeof pickDefBase === 'function' ? pickDefBase() : null;
+          if (tb && typeof trustAt === 'function' && trustAt(tb.x, tb.y) >= YZ.trust.hi) {
+            YT.defWarned = 1;
+            YT.defTarget = tb;
+            YT.def = YZ.trust.warn;
+            showMsg('📞 「兄貴、よそ者がシマを嗅ぎ回ってます」店の者の知らせだ（襲撃が近い）', 3.4);
+            SND.radio();
+          } else startDef(tb ? { base: tb } : {});
         }
       }
     }
@@ -14625,8 +14646,10 @@ function startWar() {
   return inc;
 }
 // 自分の拠点が攻められる：治安の悪い地区ほど狙われる
-function startDef(o = {}) {
+// 防衛戦の対象拠点を重み付きで選ぶ（仁義の知らせで先に知るためにも使う）
+function pickDefBase() {
   const own = BASES.filter(b => baseOwner(b) === 'me');
+  if (!own.length) return null;
   let tot = 0;
   const w = own.map(b => {
     const v = (104 - dsecAt(b.x, b.y)) ** 2 * (b.k === 'home' ? 0.5 : 1) * (1 - Math.min(0.8, bGuard(b) * 0.05 + bLv(b) * 0.08));
@@ -14642,16 +14665,27 @@ function startDef(o = {}) {
       break;
     }
   }
+  return b;
+}
+function startDef(o = {}) {
+  let b = pickDefBase();
+  if (!b) return null;
   if (o.base) b = o.base;
   if (INC.some(i => !i.done && i.kind !== 'war' && hyp(i.x - b.x, i.y - b.y) < 500)) return null;
-  const f = YK.kan === 1 && !truceOn('kansai') && RR() < 0.7 ? 'kansai' : pickRivals(b.x, b.y, 1, [])[0];
+  const f = o.main || (YK.kan === 1 && !truceOn('kansai') && RR() < 0.7 ? 'kansai' : pickRivals(b.x, b.y, 1, [])[0]);
   if (!f || enAlive() + 24 > BAL.enCap) return null;
-  const inc = brawl({ kind: 'def', x: b.x, y: b.y, main: f, base: b });
+  const inc = brawl({ kind: 'def', x: b.x, y: b.y, main: f, base: b, size: o.size });
   if (!inc) return null;
+  if (o.gasa) inc.gasa = 1;
   SND.alert();
   HAP.play('alert');
-  showBanner('🛡 シマが攻められた！', `${baseName(b)}に${FAC[f].n}`, '#ff5252');
-  showMsg(`🛡 ${baseName(b)}に${FAC[f].n}が攻めてきた！ ${defTime(b)}秒以内に駆けつけろ（間に合わないと${b.k === 'home' ? '金を奪われる' : '奪われる'}）`, 4.4);
+  if (o.gasa) {
+    showBanner('🚨 ガサ入れだ！', `${baseName(b)}に捜査員が押し入った`, '#ff5252');
+    showMsg(`🚨 ${baseName(b)}に捜査員が押し入った！ ${defTime(b)}秒以内に駆けつけて追い返せ（守り切れなければ金庫の一部を没収される）`, 4.4);
+  } else {
+    showBanner('🛡 シマが攻められた！', `${baseName(b)}に${FAC[f].n}`, '#ff5252');
+    showMsg(`🛡 ${baseName(b)}に${FAC[f].n}が攻めてきた！ ${defTime(b)}秒以内に駆けつけろ（間に合わないと${b.k === 'home' ? '金を奪われる' : '奪われる'}）`, 4.4);
+  }
   return inc;
 }
 // ===== 拠点の見張り（近くの拠点に、その持ち主の組員が1人立つ）
@@ -15016,9 +15050,14 @@ function kansaiStart() {
   YK.kanW = 0;
   const L = BASES.filter(b => b.k === 'kb' && baseOwner(b) === 'me');
   L.sort((a, b) => b.y - a.y); // 南（湾岸）から
-  for (const b of L.slice(0, 4)) {
+  const taken = L.slice(0, 4);
+  for (const b of taken) {
     baseFallen(b);
     baseSet(b, 'kansai', true);
+  }
+  if (typeof chronAdd === 'function') {
+    chronAdd('🌊 浪花連合が東京に上陸した');
+    for (const b of taken) chronAdd(`🌊 ${baseName(b)}を浪花連合に奪われた`);
   }
   YT.def = 45;
   SND.alarm();
@@ -15065,7 +15104,7 @@ function rebel(f) {
 // 二代目に継がせる（2周目）：シマは最初から。組・金の半分・舎弟・組員・用心棒・改造・フロント企業は残る
 function nextGen() {
   const keep = {};
-  for (const k of ['name', 'crest', 'col', 'men', 'crew', 'mod', 'front', 'yoj', 'heirApp', 'chron', 'capAll', 'bossWin', 'bossFlaw', 'epsSeen']) keep[k] = YK[k];
+  for (const k of ['name', 'crest', 'col', 'men', 'crew', 'mod', 'front', 'yoj', 'heirApp', 'chron', 'capAll', 'bossWin', 'bossFlaw', 'epsSeen', 'trust']) keep[k] = YK[k]; // trust（仁義）は組の評判として二代目にも引き継ぐ
   const cash = Math.round(YK.cash / 2),
     ng = (YK.ng || 0) + 1,
     st = YK.story;
@@ -16827,7 +16866,7 @@ function csDrunkStep(q, dt) {
     q.say = pick(['高すぎるだろ！', '払わねぇぞ！', '責任者出せ！', 'ヒック…']);
   }
 }
-// アクションできるもめ事（ケンカの仲裁・保護：徒歩で近く／切符：止まった車の近くで遅い）
+// アクションできるもめ事（ケンカの仲裁・保護：徒歩で近く／取り立て：止まった車の近くで遅い）
 function csNearAct() {
   const p = player;
   if (!p || OF.dead) return null;
@@ -17147,7 +17186,7 @@ function csCarStep(c, dt) {
   const d = hyp(v.x - p.x, v.y - p.y),
     inVeh = p.spec.draw !== 'foot';
   if (c.st === 'stop') {
-    // 路肩に止まって切符を待つ
+    // 路肩に止まって取り立てを待つ
     v.tgtSp = 0;
     if (c.t > c.stopT + 90 && d > 600 && !c.drT) csEnd(c, `💸 ${c.dist}の客は行ってしまった`);
     return;
@@ -19646,8 +19685,8 @@ function supReset() {
 
 // 特別な店（アクションで使う）：
 //   渋谷の売人：白い粉を3つまでくれる（最大3つ。何度でも）。そのかわり治安は最低（0%）に
-//   新宿の怪しい店：ランクが若中に戻る（累計ポイントと今回のシノギのスコアが0に）代わりに、手配度0枚・全地区の治安100%
-//   池袋サンシャイン60：賄賂で昇格（画面のランクの並びで2つ上。若中→若中部長）、治安は最低（0%）に。1回のシノギに1回
+//   新宿の怪しい店：所持金の半分と引きかえに、手配度0・全地区の治安100%
+//   池袋サンシャイン60：警察の幹部への賄賂で、手配度0・組でも1ランク昇格。そのかわり全地区の治安が下がる（YB.bribeSec）。1回のシノギに1回
 //   馬小屋（北東・南西の角）：馬に乗る（いま乗っている車両は返却）
 //   ヘリポート（北西・南東）：若頭以上なら黒塗りアパッチに乗る（sim/heli.js）
 //   東京スカイツリー／東京タワーの入口：チート装備「ビキニ」「赤ふんどし」に着替える（無敵・走力1.2倍・ご祝儀なし。もう一度で背広に戻る）
@@ -20850,7 +20889,7 @@ function heliAir(p) {
   p = p || player;
   return isHeli(p) && (p.alt || 0) > 4;
 }
-// 若頭以上か（実効のランク。RANKS から警視総監の位置を探す）
+// 組長以上か（実効のランク。RANKS の組長の位置）
 // 乗れるか：若頭以上。チート装備（ビキニ・赤ふんどし・甲冑）ならランクに関係なく乗れる
 function heliRankOK() {
   return !!ARMOR[G.armor].cheat || curRank() >= 3;
@@ -25256,7 +25295,7 @@ function raptorSolveRL(inc, src) {
   if (!inc.done && inc.left <= 0) rlFinish(inc);
   return ko;
 }
-// 小さなシノギ：夜逃げ車の追跡＝逃走車を大破させて止める（降りていれば借金は半分だけ回収）、借金の取り立て＝車を止めて切符、縄張り荒らし＝借金は半分だけ回収。稼ぎ25%・治安半分
+// 小さなシノギ：夜逃げ車の追跡＝逃走車を大破させて止める（降りていれば借金は半分だけ回収）、借金の取り立て＝車を止めて取り立てる、縄張り荒らし＝借金は半分だけ回収。稼ぎ25%・治安半分
 function raptorSolveCase(c, x, y, src) {
   if (c.done) return;
   const D = DRONE_CS[c.k];
@@ -34287,7 +34326,14 @@ function katanaSwing() {
   HAP.play('melee');
   camKick(0.012, 0.016, -0.048, 0.55);
   if (best) {
-    hurtH(best, (best.hp || best.hpMax || 100) + W.inf, { by: 'player', w: 'katana', x: p.x, y: p.y, d: bd });
+    // 見切り（sim/bosses.js）：銃と同じく、近接の一撃でも倍率を乗せて窓を消費する
+    let cmul = 1;
+    if (best.king && OF.counterWin && OF.counterWin.q === best) {
+      cmul = YZ.counter.mul;
+      OF.counterWin = null;
+      floatText(best.x, best.y - 44, '⚡ 見切りの一撃！', '#80d8ff');
+    }
+    hurtH(best, ((best.hp || best.hpMax || 100) + W.inf) * cmul, { by: 'player', w: 'katana', x: p.x, y: p.y, d: bd });
     SND.thud(best.x, best.y);
     emit('spark', best.x, best.y, 5, { sp: 70, life: 0.25, size: 1.3, h: 12, vh: 30, color: '#e3f2fd' });
     return;
@@ -60034,7 +60080,7 @@ function guideClan() {
       `<b>🚨ガサ入れ</b>：手配度★${YB.heatMax}が${YZ.raid.need}秒続くと、自分の拠点に警察のガサ入れ。「守る／組員を逃がす（金庫の${Math.round(YZ.raid.seize * 100)}%没収）／賄賂」の三択`,
       `<b>🔐金庫と護送</b>：みかじめの${Math.round(YZ.vault.rate * 100)}%は各拠点の金庫へ。${yen(YZ.vault.min)}以上溜まったら金庫タブから<b>護送</b>シノギで本部へ運ぶ（手間賃+${Math.round(YZ.vault.bonus * 100)}%。金が多いほど襲われやすく、失敗すると半分失う）`,
       `<b>✦拠点の固有効果</b>：地区ごとに特典（秋葉原＝改造費2割引、銀座＝フロント収入+25%、浅草＝見回り2倍、豊洲＝地区内で車の傷が直る、その他＝みかじめ+5%）。拠点タブで確認できる`,
-      `<b>🤝仁義メーター</b>：地区ごとの店の信頼（0〜100）。見回り・用心棒で上がり、乱暴な取り立てで下がる。高いとみかじめが増え（最大+20%）、襲撃の知らせが${YZ.trust.warn}秒早い`,
+      `<b>🤝仁義メーター</b>：地区ごとの店の信頼（0〜100）。見回り・用心棒で上がり、乱暴な取り立てで下がる。高いとみかじめが増え（最大+20%）、その地区の拠点が襲われる時は知らせが${YZ.trust.warn}秒早く届く`,
       `<b>特性と絆</b>：名のある組員には特性（鉄砲玉／交渉人／用心深い／頑丈）。一緒に戦うと忠誠が上がり、${YZ.bond.linkLoy}以上で<b>連携技</b>（乱闘でときどき同時に殴りかかる）。戦いの節目では絆エピソードも`,
       seasonNm() ? `<b>季節</b>：いまは${seasonNm()}` : '<b>季節</b>：正月は取り立てが難しく、夏祭りは見回りの報酬増、年末は警察の警戒が強い（実日付）',
       '<b>🏴抗争年表・🏅称号</b>：帳簿のタブで、拠点の奪い合いの歴史と、実績の称号を見られる',
@@ -60049,7 +60095,7 @@ function guideClan() {
     gList([
       `<b>🌊浪花連合の侵攻</b>：奪われた拠点をすべて取り返し、浪花連合に${YE.kanWin}回勝つと、会長が本部に攻めてくる`,
       '<b>💔傘下の裏切り</b>：決着のあとは、ときどき傘下の勢力が元のシマごと離れる',
-      '<b>🎌二代目</b>：決着のあと、組員のタブから。シマとランクは最初から、組員・舎弟・用心棒・改造・フロント企業と金の半分は引き継ぐ。敵は手強くなる'
+      '<b>🎌二代目</b>：決着のあと、組員のタブから。シマとランクは最初から、組員・舎弟・用心棒・改造・フロント企業と金の半分は引き継ぐ。店の信頼（仁義）も組の評判として引き継ぐ。敵は手強くなる'
     ])
   );
 }
@@ -60523,11 +60569,15 @@ function techoChron() {
 }
 function techoTitles() {
   v4Init();
-  const got = titlesGot();
+  const got = titlesGot(),
+    defN = (G.totals && G.totals.def) || 0;
   return (
     `<div class="sts">持っている称号 <b>${got.length}</b>／${TITLES.length}</div>` +
-    TITLES.map(t => `<div class="tms">${got.includes(t) ? '🏅' : '🔒'} <b>${got.includes(t) ? t.n : '？？？'}</b><div class="dim">${t.d}</div></div>`).join('') +
-    ((G.totals && G.totals.def) || 0 ? '<div class="tms">🎖 <b>救国の侠客</b><div class="dim">首都防衛の勲章（従来の称号）</div></div>' : '')
+    // 「救国の侠客」は一覧の1件としてだけ出す（従来の併記ブロックは廃止）。首都防衛の回数はその行に統合する
+    TITLES.map(
+      t =>
+        `<div class="tms">${got.includes(t) ? '🏅' : '🔒'} <b>${got.includes(t) ? t.n : '？？？'}</b><div class="dim">${t.d}${t.n.includes('救国の侠客') && defN ? `（首都防衛 成功${defN}回）` : ''}</div></div>`
+    ).join('')
   );
 }
 function techoRender(i) {
@@ -60598,6 +60648,7 @@ function v4Init() {
   if (YK.bossWin == null) YK.bossWin = 0;
   if (YK.bossFlaw == null) YK.bossFlaw = 0;
   if (YK.raidT == null) YK.raidT = 0;
+  if (YK.gasaBase === undefined) YK.gasaBase = null;
   if (YK.zen == null) YK.zen = 0;
   for (const c of YK.crew || []) crewFix(c);
 }
@@ -60727,6 +60778,17 @@ function raidTarget() {
   own.sort((a, b) => (YK.vault[b.id] || 0) - (YK.vault[a.id] || 0));
   return own[0];
 }
+// ガサ入れの決着：どの経路でも最後に gasaBase を必ずクリアする（残ると無関係な防衛戦の敗北で再没収される）
+// 守り切れなかった決着（防衛戦の時間切れ・病院送り）：拠点は取られず、金庫の seize 割合だけ没収される
+function gasaFail(b) {
+  const lost = Math.round((YK.vault[b.id] || 0) * YZ.raid.seize);
+  if (lost) YK.vault[b.id] -= lost;
+  YK.gasaBase = null;
+  ykSave();
+  showBanner('🚨 ガサ入れ', `${baseName(b)}の金庫から${yen(lost)}を没収された`, '#ff5252');
+  showMsg(`🚨 ガサ入れで${baseName(b)}の金庫から${yen(lost)}を没収された…（拠点は無事）`, 3.4);
+  SND.escape();
+}
 function raidEvent() {
   const b = raidTarget();
   if (!b) return;
@@ -60743,15 +60805,16 @@ function raidEvent() {
     null,
     [
       {
-        t: '🛡 金庫を守る（その拠点へ攻め込んできた敵と戦う）',
+        t: '🛡 金庫を守る（押し入った捜査員たちと戦う）',
         f: () => {
           showMsg(`🛡 ${baseName(b)}を守り抜け！ 勝てば金庫は無事で、手配も下がる`, 3.4);
-          const inc = startDef({ base: b });
+          const inc = startDef({ base: b, main: 'police', gasa: 1 });
           if (inc) inc.gasa = 1;
           else {
-            // 乱闘を起こせなかった時は、その場で守り切ったことにする
-            YK.heat = Math.max(0, YK.heat - YZ.raid.heatOff);
-            showMsg('🛡 組員が金庫を守り切った（手配度ダウン）', 2.6);
+            // 乱闘を起こせなかった時は決着扱いにしない：捜査員は引き上げ、手配度は据え置き。フラグだけはクリアする
+            YK.gasaBase = null;
+            ykSave();
+            showMsg('🚔 捜査員は証拠をつかめず引き上げていった…（手配度はそのまま）', 3);
           }
         }
       },
@@ -60761,6 +60824,7 @@ function raidEvent() {
           const lost = Math.round((YK.vault[b.id] || 0) * YZ.raid.seize);
           if (lost) YK.vault[b.id] -= lost;
           YK.heat = Math.max(0, YK.heat - YZ.raid.heatOff);
+          YK.gasaBase = null;
           ykSave();
           showMsg(`🏃 組員は全員逃げ切った。金庫から${yen(lost)}を没収された（手配度ダウン）`, 3.2);
         }
@@ -60778,6 +60842,7 @@ function raidEvent() {
             YK.heat = 1;
             showMsg('💴 「…今日は見なかったことにしよう」（手配度★1）', 3);
           }
+          YK.gasaBase = null;
           ykSave();
         }
       }
@@ -60847,6 +60912,8 @@ function updateV4(dt) {
   v4T -= dt;
   if (v4T > 0) return;
   v4T = 1;
+  // ガサ入れの後始末ガード：場面も守備の乱闘も無いのにフラグだけ残っていたら消す（決着経路の取りこぼし対策）
+  if (YK.gasaBase != null && !SC.on && !INC.some(i => i.gasa && !i.done)) YK.gasaBase = null;
   // ガサ入れ：手配度★5が続くと起きる
   if (heatN() >= YB.heatMax && !SC.on && !INC.some(i => i.gasa && !i.done)) {
     YK.raidT = (YK.raidT || 0) + 1;

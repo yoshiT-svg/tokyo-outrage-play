@@ -4936,7 +4936,7 @@ html[lang="en"] .np .rec dl {
 <script>
 (()=>{
 'use strict';
-const BUILD_ID='a66aa7ca8c';window.__BUILD=BUILD_ID;
+const BUILD_ID='de6bf3ccb0';window.__BUILD=BUILD_ID;
 // 共通の土台：DOM参照・保存(store)・乱数(RR)・数学ヘルパー
 const $ = id => document.getElementById(id);
 const cv = $('c');
@@ -7362,7 +7362,7 @@ const VEH = {
     draw: 'horse',
     at: ['stable']
   },
-  // 黒塗りアパッチ（攻撃ヘリ）：ヘリポート（北西・南東）でだけ乗れる。若頭以上。最高400km/h、耐久はハマー並み。
+  // 黒塗りアパッチ（攻撃ヘリ）：ヘリポート（北西・南東）でだけ乗れる。組長。最高400km/h、耐久はハマー並み。
   // 高空（移動）と低空（戦闘・着陸）の2段の高度。車や人とは当たらず、建物とだけ当たる
   heli: {
     name: '黒塗りアパッチ',
@@ -8225,7 +8225,7 @@ function wpnOK(k) {
 const SITES = [], // 組の拠点 { k:'hq'|'st'|'kb', name, b, x, y, r, veh:[], o }
   GHQ = {}, // 固定拠点 fac → { fac, b, x, y, o, cool }
   HIDE_SPOTS = [], // トクリュウの仮設アジト候補 { b, x, y, a, used }
-  HELIPADS = [], // ヘリポート（北西・南東の空いた区画）{ b, x, y, a, r, pad, name }。若頭以上が黒塗りアパッチに乗れる（sim/heli.js）
+  HELIPADS = [], // ヘリポート（北西・南東の空いた区画）{ b, x, y, a, r, pad, name }。組長が黒塗りアパッチに乗れる（sim/heli.js）
   RES = {}; // 第2弾の予約地点 { flag, ichigaya, kokugikan, ayashii }・応援の切り替え場所 { robo, boso }（国技館は door）・特別な店 { ayashii, sunshine }
 const MPD_BLOCK = [12, 14],
   ICHIGAYA_BLOCK = [7, 9],
@@ -14548,17 +14548,36 @@ function updateOutrage(dt) {
       YT.def = lerp(YB.defGap[0], YB.defGap[1], RR()) * (YK.kan === 1 ? 0.6 : 1);
       if (!INC.some(i => i.kind === 'def' && !i.done)) {
         if (YT.defWarned) {
-          // 知らせ済み：予告どおり襲撃を始める（対象は予告時に決めた拠点）
+          // 知らせ済み：期限到来時に再検証する。対象が自拠点でなくなっていたら予告は取り消す（襲撃しない）
           const tb = YT.defTarget;
-          YT.defWarned = 0;
-          YT.defTarget = null;
-          startDef(tb ? { base: tb } : {});
+          if (!tb || baseOwner(tb) !== 'me') {
+            YT.defWarned = 0;
+            YT.defTarget = null;
+            YT.defRetry = 0;
+          } else {
+            const inc = startDef({ base: tb });
+            if (inc) {
+              YT.defWarned = 0;
+              YT.defTarget = null;
+              YT.defRetry = 0;
+            } else if (!YT.defRetry) {
+              // 乱闘を始められなかった（近辺で別の乱闘が進行中・敵数上限など）：予告は生かしたまま5秒後に1回だけ再試行する
+              YT.defRetry = 1;
+              YT.def = 5;
+            } else {
+              // 再試行でも始められなかった：予告を取り消し、通常の防衛判定に戻す（YT.def は上の行で次回分がセット済み）
+              YT.defWarned = 0;
+              YT.defTarget = null;
+              YT.defRetry = 0;
+            }
+          }
         } else {
           // 襲撃対象は startDef と同じ重みで先に決める。その拠点のある地区の仁義が高い時だけ、店の者が早めに知らせてくれる（襲撃が少し遅れる）
           const tb = typeof pickDefBase === 'function' ? pickDefBase() : null;
           if (tb && typeof trustAt === 'function' && trustAt(tb.x, tb.y) >= YZ.trust.hi) {
             YT.defWarned = 1;
             YT.defTarget = tb;
+            YT.defRetry = 0;
             YT.def = YZ.trust.warn;
             showMsg('📞 「兄貴、よそ者がシマを嗅ぎ回ってます」店の者の知らせだ（襲撃が近い）', 3.4);
             SND.radio();
@@ -15056,8 +15075,9 @@ function kansaiStart() {
     baseSet(b, 'kansai', true);
   }
   if (typeof chronAdd === 'function') {
-    chronAdd('🌊 浪花連合が東京に上陸した');
+    // 年表は新しい順（unshift）表示なので、拠点ごとの記録を先に入れてから上陸を最後に入れる（上陸が一番上に来る）
     for (const b of taken) chronAdd(`🌊 ${baseName(b)}を浪花連合に奪われた`);
+    chronAdd('🌊 浪花連合が東京に上陸した');
   }
   YT.def = 45;
   SND.alarm();
@@ -18148,7 +18168,7 @@ function martialReset() {
 }
 
 // ===== 暴動（第4弾）
-// 実効のランクが BAL.riot.rank（警視総監）以上の時、まだ着いていない抗争（RIOT_TYPES）を放置すると、もめ事ごとの inc.riotT が増え、
+// 実効のランクが BAL.riot.rank（若頭）以上の時、まだ着いていない抗争（RIOT_TYPES）を放置すると、もめ事ごとの inc.riotT が増え、
 // BAL.riot.t（90秒）で「暴動」（inc.riot）になる。暴動は同時に1件だけ：暴動がある間は、ほかの抗争の riotT は 0 のまま（鎮圧されたら 0 から数え直す）。
 // 暴動：全勢力が手を組む（pickTarget は自分だけ・勢力どうしの攻撃は当たらない）。自分から BAL.riot.mount より遠い敵は、勢力の車
 //（GVEH。専用の車がない勢力は黒いセダン）に BAL.riot.seat 人ずつ乗り、道路づたいに自分へ向かってくる（driveStep・driveNext の v.riot）。
@@ -19688,7 +19708,7 @@ function supReset() {
 //   新宿の怪しい店：所持金の半分と引きかえに、手配度0・全地区の治安100%
 //   池袋サンシャイン60：警察の幹部への賄賂で、手配度0・組でも1ランク昇格。そのかわり全地区の治安が下がる（YB.bribeSec）。1回のシノギに1回
 //   馬小屋（北東・南西の角）：馬に乗る（いま乗っている車両は返却）
-//   ヘリポート（北西・南東）：若頭以上なら黒塗りアパッチに乗る（sim/heli.js）
+//   ヘリポート（北西・南東）：組長なら黒塗りアパッチに乗る（sim/heli.js）
 //   東京スカイツリー／東京タワーの入口：チート装備「ビキニ」「赤ふんどし」に着替える（無敵・走力1.2倍・ご祝儀なし。もう一度で背広に戻る）
 // 地図の表示は actSpots()（応援の切り替え場所と特別な店をまとめたもの）
 const SHOPS = {
@@ -20868,7 +20888,7 @@ function drawRunaway2D() {
   }
 }
 
-// 黒塗りアパッチ（攻撃ヘリ）：ヘリポート（北西・南東）で乗る（若頭以上）。数値は BAL.heli
+// 黒塗りアパッチ（攻撃ヘリ）：ヘリポート（北西・南東）で乗る（組長）。数値は BAL.heli
 //   高度 p.alt（px）と p.altMode（3段）：'vlow'＝超低空（戦闘・着陸、約100px）／'low'＝低空（ビルの間、約320px）／'high'＝高空（ビル群の上、約560px）。
 //   高度ボタン・Space・パッドAで1段ずつ上へ、いちばん上からは1段ずつ下へ（p.altDir）。車・人とは当たらず、いまの高度より高い建物とだけ当たる（押し戻す）。
 //   超低空は建物の真上で屋上＋30に止まり、道路や公園の上に出ると降りる。低空・高空は動いても高さを変えない（自動で上がって越えない）。
@@ -20890,7 +20910,7 @@ function heliAir(p) {
   return isHeli(p) && (p.alt || 0) > 4;
 }
 // 組長以上か（実効のランク。RANKS の組長の位置）
-// 乗れるか：若頭以上。チート装備（ビキニ・赤ふんどし・甲冑）ならランクに関係なく乗れる
+// 乗れるか：組長。チート装備（ビキニ・赤ふんどし・甲冑）ならランクに関係なく乗れる
 function heliRankOK() {
   return !!ARMOR[G.armor].cheat || curRank() >= 3;
 }
@@ -60773,8 +60793,9 @@ function zenSet(on) {
 }
 // ===== ガサ入れ（2）
 function raidTarget() {
+  // 対象は本部以外の自拠点だけ。無ければ null（ガサ入れ自体を発生させない。本部は決着経路が噛み合わないため対象にしない）
   const own = BASES.filter(b => baseOwner(b) === 'me' && b.k !== 'home');
-  if (!own.length) return BASES[0];
+  if (!own.length) return null;
   own.sort((a, b) => (YK.vault[b.id] || 0) - (YK.vault[a.id] || 0));
   return own[0];
 }
@@ -60785,13 +60806,23 @@ function gasaFail(b) {
   if (lost) YK.vault[b.id] -= lost;
   YK.gasaBase = null;
   ykSave();
-  showBanner('🚨 ガサ入れ', `${baseName(b)}の金庫から${yen(lost)}を没収された`, '#ff5252');
-  showMsg(`🚨 ガサ入れで${baseName(b)}の金庫から${yen(lost)}を没収された…（拠点は無事）`, 3.4);
+  if (lost) {
+    showBanner('🚨 ガサ入れ', `${baseName(b)}の金庫から${yen(lost)}を没収された`, '#ff5252');
+    showMsg(`🚨 ガサ入れで${baseName(b)}の金庫から${yen(lost)}を没収された…（拠点は無事）`, 3.4);
+  } else {
+    // 金庫が空（没収額0）の時は金額を出さず、実態に合う文言にする
+    showBanner('🚨 ガサ入れ', `${baseName(b)}の金庫は空だった（拠点は無事）`, '#ff5252');
+    showMsg(`🚨 ガサ入れで${baseName(b)}を家宅捜索されたが、金庫は空だった…（拠点は無事）`, 3.4);
+  }
   SND.escape();
 }
 function raidEvent() {
   const b = raidTarget();
-  if (!b) return;
+  if (!b) {
+    // 対象（本部以外の自拠点）が無い：ガサ入れは発生させず、raidT だけリセットして次の機会に再判定させる
+    YK.raidT = 0;
+    return;
+  }
   YK.raidT = 0;
   YK.gasaBase = b.id;
   const v = Math.round(YK.vault[b.id] || 0),
@@ -60826,7 +60857,7 @@ function raidEvent() {
           YK.heat = Math.max(0, YK.heat - YZ.raid.heatOff);
           YK.gasaBase = null;
           ykSave();
-          showMsg(`🏃 組員は全員逃げ切った。金庫から${yen(lost)}を没収された（手配度ダウン）`, 3.2);
+          showMsg(lost ? `🏃 組員は全員逃げ切った。金庫から${yen(lost)}を没収された（手配度ダウン）` : '🏃 組員は全員逃げ切った。金庫は空で、没収される物はなかった（手配度ダウン）', 3.2);
         }
       },
       {
@@ -60836,7 +60867,7 @@ function raidEvent() {
             const lost = Math.round((YK.vault[b.id] || 0) * YZ.raid.seize);
             if (lost) YK.vault[b.id] -= lost;
             YK.heat = Math.max(0, YK.heat - YZ.raid.heatOff);
-            showMsg(`💴 金が足りず話が流れた…金庫から${yen(lost)}を没収された`, 3);
+            showMsg(lost ? `💴 金が足りず話が流れた…金庫から${yen(lost)}を没収された` : '💴 金が足りず話が流れた…金庫は空で、没収される物はなかった', 3);
           } else {
             ykPay(cost, 'ガサ入れの賄賂');
             YK.heat = 1;

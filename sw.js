@@ -1,6 +1,6 @@
 // Network-first: always fetch the latest game; cache is only an offline fallback.
 // Build placeholder __BUILD__ is replaced at deploy time if present; default below is updated on each release.
-const CACHE = "tokyo-outrage-v4-a66aa7ca8c";
+const CACHE = "tokyo-outrage-v4-de6bf3ccb0";
 self.addEventListener("install", e => self.skipWaiting());
 self.addEventListener("activate", e => e.waitUntil(
   caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))

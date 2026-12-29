@@ -4936,7 +4936,7 @@ html[lang="en"] .np .rec dl {
 <script>
 (()=>{
 'use strict';
-const BUILD_ID='abe50e4b06';window.__BUILD=BUILD_ID;
+const BUILD_ID='f185d9f0e3';window.__BUILD=BUILD_ID;
 // 共通の土台：DOM参照・保存(store)・乱数(RR)・数学ヘルパー
 const $ = id => document.getElementById(id);
 const cv = $('c');
@@ -8059,6 +8059,19 @@ const YE = {
   boss: { dmg: 0.7, cd: 9 }, // 組長の必殺技：威力の倍率・間隔（秒）
   ng: { kf: 0.25, dmg: 0.2 } // 二代目以降：敵の打たれ強さ・攻撃力
 };
+
+// 第4版の調整値（ガサ入れ・金庫と護送・見切り・拠点の固有効果・仁義・季節・組員の特性と絆・全面抗争）
+const YZ = {
+  raid: { need: 90, seize: 0.25, bribe: [5000, 12000, 30000, 60000], heatOff: 2 }, // 手配度★5が need 秒続くとガサ入れ。逃がす=金庫の seize 割合を没収
+  vault: { rate: 0.3, min: 500, bonus: 0.1, ambush: [0.25, 0.85], t: 420, lose: 0.5 }, // みかじめの rate 割合が金庫へ。護送の ambush 確率は金額で [小額時, 大額時]
+  counter: { win: 3.5, mul: 2.5, rng: 110, morale: 6 }, // 見切り：予告を避けて rng 以内なら win 秒のあいだ組長への次弾が mul 倍。下っ端は morale 秒 rush 気味に士気アップ
+  perk: { modOff: 0.8, frontMul: 1.25, generic: 0.05 }, // 秋葉原=改造費 modOff 倍・銀座=フロント収入 frontMul 倍・汎用=その拠点の収入+generic
+  trust: { start: 50, miwari: 3, yojin: 5, harsh: -6, gentle: 4, hi: 70, warn: 20, incLo: 0.8, incHi: 1.2 }, // 仁義メーター（地区ごと 0〜100）
+  season: { matsuriMiwari: 1.5, shogatsuSaiken: 0.7, nenmatsuHeat: 0.6 }, // 夏祭り=見回り増・正月=回収減・年末=手配の下がり方が遅い
+  trait: { gunDmg: 1.2, toughHp: 1.25, guardHold: 0.05, negOff: 0.8, negSaiken: 1.25 },
+  bond: { loy0: 50, warUp: 4, loyUp: 6, decay: 1, decayT: 120, linkLoy: 70, linkP: 0.3, eps: [3, 8, 15] }, // 一緒に戦うと忠誠+、放置で少し下がる。忠誠 linkLoy 以上で連携技
+  zen: { kf: 0.3, dmg: 0.3 } // 全面抗争：敵の打たれ強さ・攻撃力が ng と別に上がる
+};
 const MOD_W = ['pistol', 'smg', 'rifle', 'sniper', 'rocket'];
 // お金の表示（1＝1,000円）
 function yen(v) {
@@ -8093,7 +8106,17 @@ const YK0 = () => ({
   kan: 0, // 浪花連合：0 まだ・1 侵攻中・2 決着
   kanW: 0,
   kuroWin: 0,
-  ng: 0 // 何度継いだか
+  ng: 0, // 何度継いだか
+  // 第4版（追加のみ。旧セーブには無いので v4Init で初期化する）
+  vault: {}, // 拠点の金庫に溜まった金 { baseId: 金額 }
+  trust: {}, // 仁義メーター { 地区名: 0〜100 }
+  chron: [], // 抗争年表 [{ d 日時, t 文 }]
+  capAll: 0, // 通算の奪取数
+  bossWin: 0, // 組長を倒した数
+  bossFlaw: 0, // 無傷で組長を倒した数
+  raidT: 0, // 手配度★5が続いた秒
+  zen: 0, // 全面抗争モード中か
+  epsSeen: {} // 絆エピソードを見た組員 { 名前: 回数 }
 });
 const YK = Object.assign(YK0(), store.get('yk', null) || {});
 
@@ -14046,6 +14069,7 @@ function brawl(o) {
       e.hp = e.hpMax = FAC[e.fac].hp[1];
     }
   }
+  inc.hqKing = !!o.hq && inc.ens.some(e => e.king);
   const bn = inc.base ? baseName(inc.base) : '';
   if (o.kind === 'attack') inc.n = `${bn}へのカチコミ`;
   else if (o.kind === 'def') inc.n = `${bn}の防衛`;
@@ -14122,7 +14146,7 @@ function kobunJoin(inc) {
   if (inc.kob) return;
   inc.kob = 1;
   crewSync();
-  const g = inc.kind === 'def' && inc.base ? Math.min(4, Math.floor(bGuard(inc.base) / 4) + (bLv(inc.base) >= 3 ? 1 : 0)) : 0, // 置いていた舎弟の加勢
+  const g = inc.kind === 'def' && inc.base ? Math.min(4, Math.floor(bGuard(inc.base) / 4) + (bLv(inc.base) >= 3 ? 1 : 0)) + (typeof crewHasTrait === 'function' && crewHasTrait('guard') ? 1 : 0) : 0, // 置いていた舎弟の加勢＋用心深い組員
     n = (YB.ally[inc.size] || YB.ally.small) + g;
   for (let k = 0; k < n; k++) mkKobun(inc, player.x, player.y, 46, k, 0, YK.crew[k]);
   yojJoin(inc);
@@ -14207,6 +14231,11 @@ function kobunStep(q, dt) {
   q.swing = 0.3;
   if (RR() < 0.6) {
     hurtH(t, kobDmg(q), { by: 'ally', x: q.x, y: q.y, flr: q.yoj ? 0.3 : q.cm ? Math.max(0.3, YB.help.floor - 0.01 * q.cm.lv) : 0 }); // 敵のHPは YB.help.floor より減らない
+    // 連携技：忠誠の高い名のある組員は、ときどき間髪入れずにもう一撃（絆）
+    if (q.cm && (q.cm.loy || 0) >= YZ.bond.linkLoy && RR() < YZ.bond.linkP && t.state === 'en' && !t.gone) {
+      hurtH(t, kobDmg(q), { by: 'ally', x: q.x, y: q.y, flr: Math.max(0.3, YB.help.floor - 0.01 * q.cm.lv) });
+      floatText(t.x, t.y - 40, `⚡ ${q.cm.n}の連携！`, '#80d8ff');
+    }
     if (rush && !t.boss) t.hold = Math.max(t.hold || 0, 1.2);
     SND.thud(t.x, t.y);
   } else SND.swish(q.x, q.y);
@@ -14270,7 +14299,14 @@ function brawlWin(inc) {
     return '⚔ 浪花連合の会長・難波 鉄斎を倒した';
   }
   if (inc.kuro) YK.kuroWin = 1;
-  if (inc.kind === 'def') return `🛡 ${baseName(b)}を守り抜いた`;
+  if (inc.kind === 'def') {
+    if (inc.gasa) {
+      YK.heat = Math.max(0, YK.heat - YZ.raid.heatOff);
+      delete YK.gasaBase;
+      return `🛡 ${baseName(b)}を守り抜いた（ガサ入れを退けた。手配度ダウン）`;
+    }
+    return `🛡 ${baseName(b)}を守り抜いた`;
+  }
   if (inc.kind === 'station') {
     const s = inc.st;
     s.quietT = G.time + YB.quietT;
@@ -14295,6 +14331,11 @@ function captureBase(b, inc) {
   const f = baseOwner(b);
   if (f === 'me') return '';
   baseSet(b, 'me');
+  if (typeof chronAdd === 'function') {
+    YK.capAll = (YK.capAll || 0) + 1;
+    if (YK.zen) YK.zenCap = (YK.zenCap || 0) + 1;
+    chronAdd(`🏴 ${baseName(b)}を${FAC[f].n}から奪った（${takenN()}/${TAKE_ALL}）`);
+  }
   let msg = `🏴 ${baseName(b)}が${FAC.me.n}のものになった`;
   showBanner('🏴 拠点を奪取！', `${baseName(b)}（${FAC[f].n}から）— ${takenN()}/${TAKE_ALL}`, YK.col, 'gold');
   DUTY.capN = (DUTY.capN || 0) + 1;
@@ -14304,8 +14345,14 @@ function captureBase(b, inc) {
     for (const r of rest) baseSet(r, 'me', true);
     YK.fallen[f] = 1;
     delete YK.truce[f];
+    if (inc.hqKing) {
+      YK.bossWin = (YK.bossWin || 0) + 1;
+      if (OF.hp >= BAL.hp) YK.bossFlaw = (YK.bossFlaw || 0) + 1;
+    }
+    if (typeof chronAdd === 'function') chronAdd(`🍶 ${FAC[f].n}が傘下に入った`);
     msg = `🍶 ${FAC[f].n}が${FAC.me.n}の傘下に入った！${rest.length ? `（残りの小拠点${rest.length}か所も）` : ''} 組員が乱闘に加わる`;
-    showBanner('🍶 傘下入り', `${FAC[f].n} → ${FAC.me.n}`, '#ffd54f', 'gold');
+    if (typeof newsShow === 'function') newsShow(`${FAC[f].n}、${FAC.me.n}の傘下に`, `本部が落ち、残りの拠点${rest.length}か所も傘下に入った`);
+    else showBanner('🍶 傘下入り', `${FAC[f].n} → ${FAC.me.n}`, '#ffd54f', 'gold');
     hlSnap('fall', `🍶 ${FAC[f].n}が傘下に`, 9, 0.3, b.x, b.y);
     ykSave();
   } else if (f === 'tokuryu' && !facAlive('tokuryu')) {
@@ -14323,6 +14370,15 @@ function baseLost(b, f) {
     showMsg(`💥 ${FAC[f].n}に本部を荒らされ、${yen(v)}を奪われた…（本部は落ちない）`, 3.4);
   } else {
     baseSet(b, f, true);
+    if (typeof chronAdd === 'function') chronAdd(`🏳 ${baseName(b)}を${FAC[f].n}に奪われた`);
+    if (YK.gasaBase === b.id) {
+      const lost = Math.round((YK.vault[b.id] || 0) * YZ.raid.seize);
+      if (lost) {
+        YK.vault[b.id] -= lost;
+        showMsg(`🚨 ガサ入れで金庫から${yen(lost)}を没収された…`, 3.2);
+      }
+      delete YK.gasaBase;
+    }
     showBanner('🏳 拠点を奪われた', `${baseName(b)} → ${FAC[f].n}`, '#ff5252');
     showMsg(`🏳 ${baseName(b)}を${FAC[f].n}に奪われた…（カチコミで取り返せる）`, 3.4);
     DUTY.lostN = (DUTY.lostN || 0) + 1;
@@ -14378,12 +14434,17 @@ function brawlLose() {
 }
 // ===== 手打ち（休戦）
 function truceOn(f) {
+  if (YK.zen) return false; // 全面抗争：手打ちなし
   return (YK.truce[f] || 0) > 0;
 }
 function truceCost() {
-  return YB.truceCost[YK.rank];
+  return Math.round(YB.truceCost[YK.rank] * (typeof crewHasTrait === 'function' && crewHasTrait('neg') ? YZ.trait.negOff : 1));
 }
 function truceMake(f) {
+  if (YK.zen) {
+    showMsg('🔥 全面抗争の最中は手打ちできない', 2.2);
+    return false;
+  }
   const c = truceCost();
   if (YK.cash < c || truceOn(f)) return false;
   ykPay(c, '手打ち');
@@ -14408,12 +14469,13 @@ function outrageReset() {
   ORD.foc = null;
   YT.fin = 6;
   YK.uniT = !YK.unified && takenN() >= TAKE_ALL ? 3 : 0; // 統一した直後に閉じた時も、次の出陣でエンディングを出す
+  if (typeof seasonNm === 'function' && seasonNm()) setTimeout(() => { if (G.started) showMsg(seasonNm(), 3.4); }, 1200);
 }
 function incomeNow() {
   let v = 0;
   for (const b of BASES) {
     if (baseOwner(b) !== 'me') continue;
-    v += YB.income[b.k] * (1 + bLv(b) * YE.lvInc) * (0.4 + 0.6 * (dsecAt(b.x, b.y) / 100));
+    v += YB.income[b.k] * (1 + bLv(b) * YE.lvInc) * (0.4 + 0.6 * (dsecAt(b.x, b.y) / 100)) * (typeof trustMul === 'function' ? trustMul(b.x, b.y) : 1) * (typeof perkOf === 'function' && perkOf(b).k === 'inc' ? 1 + YZ.perk.generic : 1);
   }
   return Math.round(v + YK.men * 2 + (heatN() >= 3 ? 0 : frontInc()));
 }
@@ -14424,7 +14486,7 @@ function updateOutrage(dt) {
   // 手配度は時間で下がる（乱闘の最中は下がらない）
   const hot = INC.some(i => !i.done && i.arrived);
   if (YK.heat > 0 && !hot) {
-    YK.heatT = (YK.heatT ?? YB.heatCool) - dt;
+    YK.heatT = (YK.heatT ?? YB.heatCool) - dt * (typeof seasonK === 'function' && seasonK() === 'nenmatsu' ? YZ.season.nenmatsuHeat : 1);
     if (YK.heatT <= 0) {
       YK.heatT = YB.heatCool;
       YK.heat = Math.max(0, Math.ceil(YK.heat) - 1);
@@ -14451,7 +14513,7 @@ function updateOutrage(dt) {
   YT.inc -= dt;
   if (YT.inc <= 0) {
     YT.inc = YB.incomeT;
-    const v = incomeNow();
+    const v = typeof vaultAccrue === 'function' ? vaultAccrue(incomeNow()) : incomeNow();
     if (YK.front.gei) YK.men++;
     addScore(v);
     DUTY.income = (DUTY.income || 0) + v;
@@ -14470,7 +14532,18 @@ function updateOutrage(dt) {
     YT.def -= dt * (1.8 - 1.4 * (ownSec() / 100));
     if (YT.def <= 0) {
       YT.def = lerp(YB.defGap[0], YB.defGap[1], RR()) * (YK.kan === 1 ? 0.6 : 1);
-      if (!INC.some(i => i.kind === 'def' && !i.done)) startDef();
+      if (!INC.some(i => i.kind === 'def' && !i.done)) {
+        // 仁義が高い地区は、店の者が早めに知らせてくれる（襲撃が少し遅れる）
+        if (!YT.defWarned && typeof trustAt === 'function' && BASES.some(b => baseOwner(b) === 'me' && trustAt(b.x, b.y) >= YZ.trust.hi)) {
+          YT.defWarned = 1;
+          YT.def = YZ.trust.warn;
+          showMsg('📞 「兄貴、よそ者がシマを嗅ぎ回ってます」店の者の知らせだ（襲撃が近い）', 3.4);
+          SND.radio();
+        } else {
+          YT.defWarned = 0;
+          startDef();
+        }
+      }
     }
   }
   // 乱闘：車で着いた・加勢
@@ -14506,6 +14579,7 @@ function updateOutrage(dt) {
   baseWatch(dt);
   updateEmpire(dt);
   updateJob(dt);
+  if (typeof updateV4 === 'function') updateV4(dt);
 }
 function ownSec() {
   let s = 0,
@@ -14696,7 +14770,7 @@ function guardAuto() {
 }
 // 留守でも守り切る確率
 function holdP(b) {
-  return Math.min(0.9, bGuard(b) * YE.gHold + bLv(b) * YE.lvHold);
+  return Math.min(0.9, bGuard(b) * YE.gHold + bLv(b) * YE.lvHold + (typeof crewHasTrait === 'function' && crewHasTrait('guard') ? YZ.trait.guardHold : 0));
 }
 function defTime(b) {
   return YB.defT + bLv(b) * YE.lvT + (YK.front.ken ? 40 : 0);
@@ -14719,7 +14793,7 @@ function baseFallen(b) {
 function frontInc() {
   let v = 0;
   for (const f of FRONTS) if (YK.front[f.id]) v += f.inc;
-  return v;
+  return Math.round(v * (typeof ownPerk === 'function' && ownPerk('front') ? YZ.perk.frontMul : 1));
 }
 function frontBuy(id) {
   const f = FRONTS.find(q => q.id === id);
@@ -14740,7 +14814,7 @@ function magOf(k) {
   return Math.round((WPN[k].mag || 0) * (1 + modLv(k) * YE.mod.mag));
 }
 function modUp(k) {
-  const c = YE.modCost[modLv(k)];
+  const c = typeof modCostOf === 'function' ? modCostOf(k) : YE.modCost[modLv(k)];
   if (c == null || !yeSpend(c, '武器の改造')) return false;
   YK.mod[k] = modLv(k) + 1;
   if (WPN[k].mag) OF.mag[k] = magOf(k);
@@ -14753,7 +14827,9 @@ function crewSync() {
   while (YK.crew.length < want) {
     const used = YK.crew.map(c => c.n),
       n = CREW_NM.find(q => !used.includes(q)) || '新入り';
-    YK.crew.push({ n, lv: 1, xp: 0 });
+    const nc = { n, lv: 1, xp: 0 };
+    if (typeof crewFix === 'function') crewFix(nc);
+    YK.crew.push(nc);
     if (YK.crew.length > 2 && G.started) showMsg(`👊 ${n}が組に入った（名のある組員 ${YK.crew.length}人）`, 2.4);
   }
 }
@@ -14770,6 +14846,10 @@ function crewWin(inc) {
   for (const q of peds) {
     if (!q.cm || q.allyInc !== inc) continue;
     const c = q.cm;
+    if (typeof crewFix === 'function') crewFix(c);
+    c.war = (c.war || 0) + 1;
+    c.loy = clamp((c.loy == null ? YZ.bond.loy0 : c.loy) + 2, 0, 100);
+    c.lastWar = G.time;
     if (c.lv >= YE.crewLv) continue;
     c.xp += v * (q.state === 'down' ? 0.5 : 1);
     while (c.lv < YE.crewLv && c.xp >= crewNeed(c)) {
@@ -14825,12 +14905,12 @@ function kobHp(q) {
   if (q.yoj) return YE.yoj.hp;
   const b = YB.help.hp[q.crewM ? 'crew' : 'kobun'];
   if (!q.cm) return b;
-  return Math.round(b * (1 + (q.cm.lv - 1) * YE.crewHp) * (q.cm.n === YK.heirApp ? 1.4 : 1));
+  return Math.round(b * (1 + (q.cm.lv - 1) * YE.crewHp) * (q.cm.n === YK.heirApp ? 1.4 : 1) * (q.cm.trait === 'tough' ? YZ.trait.toughHp : 1));
 }
 function kobDmg(q) {
   if (q.yoj) return YE.yoj.dmg;
   const h = q.allyInc && q.allyInc.heir ? 1.2 : 1;
-  return YB.kobun.dmg * (q.kfac !== 'me' ? 1.3 : 1) * h * (q.cm ? 1 + (q.cm.lv - 1) * YE.crewDmg : 1);
+  return YB.kobun.dmg * (q.kfac !== 'me' ? 1.3 : 1) * h * (q.cm ? (1 + (q.cm.lv - 1) * YE.crewDmg) * (q.cm.trait === 'gun' ? YZ.trait.gunDmg : 1) : 1);
 }
 function kobDown(q) {
   return (q.yoj ? YE.yoj.down : YB.help.down.kobun) * (q.allyInc && q.allyInc.heir ? 0.6 : 1);
@@ -14974,8 +15054,10 @@ function rebel(f) {
       n++;
     }
   YK.rebelN = (YK.rebelN || 0) + 1;
+  if (typeof chronAdd === 'function') chronAdd(`💔 ${FAC[f].n}が傘下を離れた（裏切り）`);
   SND.alert();
-  showBanner('💔 傘下の裏切り', `${FAC[f].n}が離反（拠点${n}か所）`, '#ff5252');
+  if (typeof newsShow === 'function') newsShow(`${FAC[f].n}が傘下を離反`, `拠点${n}か所が元のシマに戻った`);
+  else showBanner('💔 傘下の裏切り', `${FAC[f].n}が離反（拠点${n}か所）`, '#ff5252');
   showMsg(`💔 ${FAC[f].n}が盃を割った！ 拠点${n}か所を取り返せ`, 4.4);
   ykSave();
   return f;
@@ -14983,11 +15065,12 @@ function rebel(f) {
 // 二代目に継がせる（2周目）：シマは最初から。組・金の半分・舎弟・組員・用心棒・改造・フロント企業は残る
 function nextGen() {
   const keep = {};
-  for (const k of ['name', 'crest', 'col', 'men', 'crew', 'mod', 'front', 'yoj', 'heirApp']) keep[k] = YK[k];
+  for (const k of ['name', 'crest', 'col', 'men', 'crew', 'mod', 'front', 'yoj', 'heirApp', 'chron', 'capAll', 'bossWin', 'bossFlaw', 'epsSeen']) keep[k] = YK[k];
   const cash = Math.round(YK.cash / 2),
     ng = (YK.ng || 0) + 1,
     st = YK.story;
   Object.assign(YK, YK0(), keep, { cash: Math.max(300, cash), ng });
+  if (typeof chronAdd === 'function') chronAdd(`🎌 二代目を継いだ（${ng}周目）`);
   YK.story = { open: 1, first: 1, bro: st.bro, gen: 0 };
   G.career = 0;
   applyClan();
@@ -14995,10 +15078,10 @@ function nextGen() {
   ykSave();
 }
 function ngKf() {
-  return 1 / (1 + (YK.ng || 0) * YE.ng.kf);
+  return 1 / (1 + (YK.ng || 0) * YE.ng.kf + (YK.zen ? YZ.zen.kf : 0));
 }
 function ngDmg() {
-  return 1 + (YK.ng || 0) * YE.ng.dmg;
+  return 1 + (YK.ng || 0) * YE.ng.dmg + (YK.zen ? YZ.zen.dmg : 0);
 }
 // ===== 毎秒の処理（updateOutrage から）
 let yeT = 0;
@@ -15148,6 +15231,14 @@ function updateTele(dt) {
     emit('spark', T.x, T.y, 14, { sp: 130, life: 0.5, size: 1.8, h: 8, vh: 70, color: '#ffab40' });
     emit('debris', T.x, T.y, 6, { sp: 110, life: 0.8, size: 2, color: '#555' });
     if (hyp(player.x - T.x, player.y - T.y) < T.r + 3) hurtPlayer(T.dmg, { x: T.q.x, y: T.q.y, kind: 'melee', vdmg: T.dmg * 1.2, fac: T.q.fac, q: T.q });
+    else if (!OF.dead && hyp(player.x - T.x, player.y - T.y) < T.r + YZ.counter.rng) {
+      // 見切り：予告の輪を避け切った。少しのあいだ組長への次の一撃が大きくなる＋下っ端の士気アップ
+      OF.counterWin = { q: T.q, t: YZ.counter.win };
+      floatText(player.x, player.y - 46, '⚡ 見切り！ 次の一撃が効く', '#80d8ff');
+      SND.chime();
+      if (T.q.inc)
+        for (const a of peds) if (a.kobun && a.allyInc === T.q.inc && a.state !== 'down') a.rushT = Math.max(a.rushT || 0, YZ.counter.morale);
+    }
     if (hyp(player.x - T.x, player.y - T.y) < 300) G.shake = Math.max(G.shake, 5);
     for (const o of peds) if (o.hpK && !o.gone && o.state === 'ally' && hyp(o.x - T.x, o.y - T.y) < T.r) hurtH(o, T.dmg * 0.8, { by: 'npc', fac: T.q.fac, x: T.q.x, y: T.q.y });
     if (T.fn) T.fn(T);
@@ -17435,11 +17526,19 @@ CSDEF.job = { ic: '📌', n: 'シノギ', w: 0, sec: 0, tag: '' };
 const JOBS = {
   yojin: { ic: '🛡', n: '用心棒', d: '近くの店へ行き、襲ってくる連中を追い払う' },
   saiken: { ic: '💸', n: '債権回収', d: '借り手を3軒回って取り立てる。相手の出方はさまざま' },
-  miwari: { ic: '🏮', n: 'シマの見回り', d: '時間内にシマの5か所を回る。治安も上がる' }
+  miwari: { ic: '🏮', n: 'シマの見回り', d: '時間内にシマの5か所を回る。治安も上がる' },
+  escort: { ic: '🚐', n: '金庫の護送', d: '拠点の金庫の金を本部まで運ぶ。金が多いほど襲われやすい（金庫タブから受ける）' }
 };
 function jobPay(k) {
   const r = YK.rank + 1;
-  return k === 'yojin' ? 900 * r : k === 'miwari' ? 120 * r : 350 * r * (YK.front.kin ? 1.5 : 1);
+  let v = k === 'yojin' ? 900 * r : k === 'miwari' ? 120 * r : 350 * r * (YK.front.kin ? 1.5 : 1);
+  if (typeof seasonK === 'function') {
+    if (k === 'miwari' && seasonK() === 'matsuri') v *= YZ.season.matsuriMiwari; // 夏祭り
+    if (k === 'saiken' && seasonK() === 'shogatsu') v *= YZ.season.shogatsuSaiken; // 正月は取り立てにくい
+  }
+  if (k === 'miwari' && typeof ownPerk === 'function' && ownPerk('miwari')) v *= 2; // 浅草の固有効果
+  if (k === 'saiken' && typeof crewHasTrait === 'function' && crewHasTrait('neg')) v *= YZ.trait.negSaiken; // 交渉人の組員
+  return Math.round(v);
 }
 function jobNode(cx, cy, r0, r1, used = []) {
   for (let t = 0; t < 120; t++) {
@@ -17456,6 +17555,10 @@ function jobNode(cx, cy, r0, r1, used = []) {
   return null;
 }
 function jobStart(k) {
+  if (k === 'escort') {
+    showMsg('🚐 護送は、運びたい拠点の「金庫」タブから受ける', 2.2);
+    return false;
+  }
   if (JOB) {
     showMsg('📌 いまのシノギを終わらせてからだ', 1.6);
     return false;
@@ -17488,10 +17591,34 @@ function jobStart(k) {
   showMsg(jobHint(), 3.4);
   return true;
 }
+// 金庫の護送（3）：選んだ拠点の金庫の金を、その場で預かって本部まで運ぶ
+function escortStart(b) {
+  if (JOB) {
+    showMsg('📌 いまのシノギを終わらせてからだ', 1.6);
+    return false;
+  }
+  v4Init();
+  const amt = Math.round(YK.vault[b.id] || 0);
+  if (amt < YZ.vault.min) {
+    showMsg(`🚐 金庫の金が少ない（${yen(YZ.vault.min)}から運べる）`, 1.8);
+    return false;
+  }
+  YK.vault[b.id] = 0;
+  ykSave();
+  JOB = { k: 'escort', st: 'go', t: YZ.vault.t, i: 0, pts: [{ x: HOME.x, y: HOME.y }], pay: 0, got: 0, amt, from: b.id, amb: 0, ambT: 25 + RR() * 30 };
+  JOB.x = HOME.x;
+  JOB.y = HOME.y;
+  CSDEF.job.ic = JOBS.escort.ic;
+  CSDEF.job.n = JOBS.escort.n;
+  SND.radio();
+  showBanner('🚐 金庫の護送', `${baseName(b)}の金庫 ${yen(amt)}を本部まで運べ（襲撃に注意）`, YK.col);
+  return true;
+}
 function jobHint() {
   const J = JOB;
   if (!J) return '';
   if (J.k === 'yojin') return J.st === 'go' ? `店へ急げ（あと${Math.ceil(J.t)}秒）` : J.st === 'wait' ? `もうすぐ来る…（${Math.ceil(J.w)}秒）` : '店を守れ！ 全員倒せ';
+  if (J.k === 'escort') return `金庫の金 ${yen(J.amt)}を本部まで運べ（あと${Math.ceil(J.t)}秒）`;
   if (J.k === 'saiken') return `借り手${J.i + 1}/${J.pts.length}：徒歩で近づいてアクション（あと${Math.ceil(J.t)}秒）`;
   return `見回り${J.i + 1}/${J.pts.length}：光の柱の所を通る（あと${Math.ceil(J.t)}秒）`;
 }
@@ -17526,15 +17653,56 @@ function updateJob(dt) {
   const d = hyp(player.x - J.x, player.y - J.y);
   if (J.st !== 'fight') J.t -= dt;
   if (J.t <= 0 && J.st !== 'fight') {
-    if (J.k === 'yojin' && J.st === 'go') jobEnd(false, '間に合わず、店が荒らされた…');
+    if (J.k === 'escort') {
+      addScore(Math.round(J.amt * (1 - YZ.vault.lose)));
+      jobEnd(false, `時間切れ…金の一部を持ち帰った（${yen(Math.round(J.amt * (1 - YZ.vault.lose)))}）`);
+    } else if (J.k === 'yojin' && J.st === 'go') jobEnd(false, '間に合わず、店が荒らされた…');
     else jobEnd(J.got > 0 && J.k !== 'yojin', J.got > 0 ? `時間切れ。稼ぎは${yen(J.got)}` : '時間切れ…');
+    return;
+  }
+  if (J.k === 'escort') {
+    if (J.st === 'fight') {
+      if (J.inc && J.inc.done) {
+        if (J.inc.fail) {
+          addScore(Math.round(J.amt * (1 - YZ.vault.lose)));
+          jobEnd(false, `襲撃で金の一部を失った…（${yen(Math.round(J.amt * (1 - YZ.vault.lose)))}は持ち帰った）`);
+        } else {
+          J.st = 'go';
+          J.ambT = 30 + RR() * 30;
+          showMsg('🚐 襲撃を退けた。本部まで急げ', 2.2);
+        }
+      }
+      return;
+    }
+    if (d < 90) {
+      const gain = Math.round(J.amt * (1 + YZ.vault.bonus));
+      addScore(gain);
+      jobEnd(true, `無事に届けた。護送の手間賃込み +${yen(gain)}`);
+      return;
+    }
+    J.ambT -= dt;
+    if (J.ambT <= 0) {
+      J.ambT = 30 + RR() * 30;
+      const p = lerp(YZ.vault.ambush[0], YZ.vault.ambush[1], clamp(J.amt / 50000, 0, 1));
+      if (J.amb < 2 && RR() < p) {
+        const f = pickRivals(player.x, player.y, 1, [])[0] || 'tokuryu';
+        J.inc = jobFight(f, player.x, player.y, 4 + YK.rank * 2, YK.rank > 0);
+        if (J.inc) {
+          J.amb++;
+          J.st = 'fight';
+          SND.alert();
+          showMsg(`🚐 ${FAC[f].n}が金を狙って襲ってきた！`, 2.6);
+        }
+      }
+    }
     return;
   }
   if (J.k === 'miwari') {
     if (d < 58) {
       addScore(J.pay);
       J.got += J.pay;
-      secAdd(2, J.x, J.y);
+      if (typeof trustAdd === 'function') trustAdd(J.x, J.y, YZ.trust.miwari);
+      secAdd(typeof ownPerk === 'function' && ownPerk('miwari') ? 4 : 2, J.x, J.y);
       SND.chime();
       floatText(player.x, player.y - 34, `🏮 +${yen(J.pay)}`, '#ffd54f');
       if (!jobNext()) {
@@ -17568,7 +17736,8 @@ function updateJob(dt) {
       else {
         addScore(J.pay);
         secAdd(4, J.x, J.y);
-        jobEnd(true, `店を守った。用心棒代 +${yen(J.pay)}`);
+        if (typeof trustAdd === 'function') trustAdd(J.x, J.y, YZ.trust.yojin);
+        jobEnd(true, `店を守った。用心棒代 +${yen(J.pay)}（店の信頼アップ）`);
       }
     }
     return;
@@ -17625,6 +17794,7 @@ function jobAction() {
     {
       t: '👊 きっちり払ってもらう',
       f: () => {
+        if (typeof trustAdd === 'function') trustAdd(J.x, J.y, YZ.trust.harsh);
         if (bad) {
           J.st = 'fight';
           J.inc = jobFight(facAlive('tokuryu') ? 'tokuryu' : pickRivals(J.x, J.y, 1, [])[0] || 'tokuryu', J.x, J.y, 3 + YK.rank);
@@ -17642,6 +17812,7 @@ function jobAction() {
     {
       t: '🤝 半分で待ってやる',
       f: () => {
+        if (typeof trustAdd === 'function') trustAdd(J.x, J.y, YZ.trust.gentle);
         secAdd(4, J.x, J.y);
         jobGet(J.pay * 0.5, '半分だけ受け取り、街の評判が上がった');
       }
@@ -33999,6 +34170,12 @@ function shotResult(k, r, m, pel) {
     let dm = (W.inf / pel) * atkMul() * modDmg(k); // 応援部が応援中は1.5倍
     const src = { by: 'player', w: k, x: p.x, y: p.y, snipe: k === 'sniper', d: r.d };
     const kf = q.en && q.state === 'en' ? killFrac(k, hyp(q.x - p.x, q.y - p.y)) : 0;
+    let cmul = 1;
+    if (q.king && OF.counterWin && OF.counterWin.q === q) {
+      cmul = YZ.counter.mul;
+      OF.counterWin = null;
+      floatText(q.x, q.y - 44, '⚡ 見切りの一撃！', '#80d8ff');
+    }
     if (k === 'taser') taserHit(q, src);
     else if (kf) {
       // 敵には「何発で倒れるか」で当てる（構成員も幹部も同じ発数）
@@ -34006,8 +34183,8 @@ function shotResult(k, r, m, pel) {
         if (q.shotId === G.shotId) return;
         q.shotId = G.shotId;
       }
-      hurtH(q, q.hpMax * (q.king && q.inc && q.inc.kind ? KING_KF[k] || 0.05 : kf) * atkMul() * modDmg(k) * ngKf(), src);
-    } else hurtH(q, dm, src);
+      hurtH(q, q.hpMax * (q.king && q.inc && q.inc.kind ? KING_KF[k] || 0.05 : kf) * atkMul() * modDmg(k) * ngKf() * cmul, src);
+    } else hurtH(q, dm * cmul, src);
     if (q.en || q.hostile) HAP.play('hit');
     emit('spark', r.x, r.y, 2, { sp: 40, life: 0.2, size: 1.1, h: r.h, vh: 20, color: '#fff' });
     return;
@@ -34777,6 +34954,8 @@ function hospPhoto() {
 // ===== 東京統一
 function unifyShow() {
   YK.unified = Date.now();
+  if (typeof chronAdd === 'function') chronAdd('👑 東京統一を成し遂げた');
+  if (typeof newsShow === 'function') newsShow(`${FAC.me.n}が東京統一`, '敵の拠点すべてが同じ代紋の下に');
   ykSave();
   G.paused = true;
   SND.engine(0, false);
@@ -35178,7 +35357,7 @@ function tabUp(s) {
     own = BASES.filter(q => baseOwner(q) === 'me');
   const one = q => {
     const cq = lvCost(q);
-    return `<tr${q === b ? ' class="gcur"' : ''}><td>${baseName(q)}<br><small>治安${Math.round(dsecAt(q.x, q.y))}%・留守の守り${Math.round(holdP(q) * 100)}%</small></td><td><button class="b" data-lv="${q.id}"${cq == null || YK.cash < cq ? ' disabled' : ''}>Lv${bLv(q)}<small>${cq == null ? '最大' : '▲' + yen(cq)}</small></button></td><td class="gnum"><button class="b" data-g="${q.id}" data-d="-5" aria-label="舎弟を5人減らす">−</button><b>${bGuard(q)}</b><button class="b" data-g="${q.id}" data-d="5" aria-label="舎弟を5人増やす"${menFree() ? '' : ' disabled'}>＋</button></td></tr>`;
+    return `<tr${q === b ? ' class="gcur"' : ''}><td>${baseName(q)}<br><small>治安${Math.round(dsecAt(q.x, q.y))}%・仁義${Math.round(typeof trustAt === 'function' ? trustAt(q.x, q.y) : 50)}・留守の守り${Math.round(holdP(q) * 100)}%<br>✦ ${typeof perkOf === 'function' ? perkOf(q).n : ''}${(YK.vault && YK.vault[q.id]) ? `・金庫 ${yen(YK.vault[q.id])}` : ''}</small></td><td><button class="b" data-lv="${q.id}"${cq == null || YK.cash < cq ? ' disabled' : ''}>Lv${bLv(q)}<small>${cq == null ? '最大' : '▲' + yen(cq)}</small></button></td><td class="gnum"><button class="b" data-g="${q.id}" data-d="-5" aria-label="舎弟を5人減らす">−</button><b>${bGuard(q)}</b><button class="b" data-g="${q.id}" data-d="5" aria-label="舎弟を5人増やす"${menFree() ? '' : ' disabled'}>＋</button></td></tr>`;
   };
   return (
     `<div class="sts">舎弟 <b>${YK.men}人</b>（手が空いている ${menFree()}人）・所持金 <b>${yen(YK.cash)}</b></div>` +
@@ -35192,17 +35371,20 @@ function tabCrew() {
   const rows = YK.crew
     .map(
       (c, i) =>
-        `<div class="crow${YK.heirApp === c.n ? ' on' : ''}">${faceSVG({ h: ['spike', 'side', 'back', 'cap', 'long', 'bald', 'side', 'spike'][i % 8], hc: ['#c9a227', '#1a1410', '#2b1a12', '#111', '#3a2417', '#111', '#5a1a1a', '#e8e4da'][i % 8], c: YK.col, g: i % 4 === 3 ? 'sun' : '', sc: i % 3 === 2, smile: i % 2 === 0 }, 44)}<div class="cin"><b>${c.n}</b> <small>${crewTtl(c)}・Lv${c.lv}・体力${Math.round(YB.help.hp.kobun * (1 + (c.lv - 1) * YE.crewHp))}</small>${bar(c.lv >= YE.crewLv ? 1 : c.xp / crewNeed(c))}</div><button class="b" data-nm="${i}">✏️</button><button class="b" data-heir="${i}"${c.lv < YE.heirLv || YK.heirApp === c.n ? ' disabled' : ''}>${YK.heirApp === c.n ? '指名中' : '若頭候補に'}</button></div>`
+        `<div class="crow${YK.heirApp === c.n ? ' on' : ''}">${faceSVG({ h: ['spike', 'side', 'back', 'cap', 'long', 'bald', 'side', 'spike'][i % 8], hc: ['#c9a227', '#1a1410', '#2b1a12', '#111', '#3a2417', '#111', '#5a1a1a', '#e8e4da'][i % 8], c: YK.col, g: i % 4 === 3 ? 'sun' : '', sc: i % 3 === 2, smile: i % 2 === 0 }, 44)}<div class="cin"><b>${c.n}</b> <small>${crewTtl(c)}・Lv${c.lv}・体力${Math.round(YB.help.hp.kobun * (1 + (c.lv - 1) * YE.crewHp) * (c.trait === 'tough' ? YZ.trait.toughHp : 1))}<br>${typeof traitOf === 'function' && traitOf(c) ? `特性「${traitOf(c).n}」${traitOf(c).d}・` : ''}共闘${c.war || 0}回・忠誠${c.loy == null ? YZ.bond.loy0 : c.loy}${(c.loy || 0) >= YZ.bond.linkLoy ? '・⚡連携技' : ''}</small>${bar(c.lv >= YE.crewLv ? 1 : c.xp / crewNeed(c))}</div><button class="b" data-nm="${i}">✏️</button><button class="b" data-heir="${i}"${c.lv < YE.heirLv || YK.heirApp === c.n ? ' disabled' : ''}>${YK.heirApp === c.n ? '指名中' : '若頭候補に'}</button></div>`
     )
     .join('');
   const yc = YE.yojCost[YK.yoj];
   return (
     `<div class="ssec">名のある組員（乱闘に勝つと成長）</div>${rows}` +
-    `<div class="sts dim">若頭候補はLv${YE.heirLv}から。立っている間、下っ端の威力+20%・起き上がりが早くなる。舎弟が${YE.crewPer}人増えるごとに1人加わる（${YE.crewMax}人まで）</div>` +
+    `<div class="sts dim">若頭候補はLv${YE.heirLv}から。立っている間、下っ端の威力+20%・起き上がりが早くなる。舎弟が${YE.crewPer}人増えるごとに1人加わる（${YE.crewMax}人まで）。特性は名前で決まる。忠誠${YZ.bond.linkLoy}以上で連携技、長く連れ回さないと忠誠は少しずつ下がる</div>` +
     `<div class="ssec">⚔ 用心棒（体力${YE.yoj.hp}・日本刀）</div><div class="sts">${YK.yoj ? YOJ.slice(0, YK.yoj).map(y => y.n).join('・') : 'まだいない'}${YK.story.bro ? '／兄弟分・久世 蓮' : ''}</div>` +
     `<div class="srow"><button class="b big" id="yojB"${yc == null || YK.cash < yc ? ' disabled' : ''}>${yc == null ? '用心棒はそろった' : `${YOJ[YK.yoj].n}を雇う<small>${yen(yc)}</small>`}</button></div>` +
     (YK.kan === 2
-      ? `<div class="ssec">🎌 二代目</div><div class="sts dim">シマとランクは最初から。敵は手強くなる。舎弟・組員・用心棒・改造・フロント企業と、金の半分は残る</div><div class="srow"><button class="b big" id="genB">二代目に継がせる（${(YK.ng || 0) + 2}周目）</button></div>`
+      ? `<div class="ssec">🎌 二代目</div><div class="sts dim">シマとランクは最初から。敵は手強くなる。舎弟・組員・用心棒・改造・フロント企業と、金の半分は残る</div><div class="srow"><button class="b big" id="genB">二代目に継がせる（${(YK.ng || 0) + 2}周目）</button></div>` +
+        (typeof zenUnlocked === 'function' && zenUnlocked()
+          ? `<div class="ssec">🔥 全面抗争</div><div class="sts dim">二代目で東西決戦を制した組だけの挑戦。敵はさらに手強くなり、手打ちはできない</div><div class="srow"><button class="b big" id="zenB">${YK.zen ? '全面抗争を終える' : '🔥 全面抗争を始める'}</button></div>`
+          : '')
       : '')
   );
 }
@@ -35220,7 +35402,7 @@ function tabMoney() {
 }
 function tabJob() {
   return (
-    `<div class="ssec">📌 シノギを受ける</div><div class="srow">${Object.keys(JOBS)
+    `<div class="ssec">📌 シノギを受ける</div><div class="srow">${Object.keys(JOBS).filter(k => k !== 'escort')
       .map(k => `<button class="b" data-job="${k}"${JOB ? ' disabled' : ''}>${JOBS[k].ic} ${JOBS[k].n}<small>${JOBS[k].d}<br>${k === 'miwari' ? `1か所 ${yen(jobPay(k))}＋ボーナス` : k === 'saiken' ? `1軒 ${yen(jobPay(k))}ほど` : yen(jobPay(k))}</small></button>`)
       .join('')}</div>${JOB ? `<div class="sts">いま：${JOBS[JOB.k].n}（${jobHint()}）</div><div class="srow"><button class="b" id="jobQ">このシノギをやめる</button></div>` : ''}` + choHTML()
   );
@@ -35277,6 +35459,8 @@ function openSiteTab(s) {
     i.addEventListener('blur', ok, { once: true });
   });
   on('#yojB', () => (yojBuy(), re()));
+  on('#zenB', () => (zenSet(!YK.zen), re()));
+  on('[data-escort]', d => { const b = BASES.find(q => q.id === d.escort); closeSite(); if (b) escortStart(b); });
   on('#genB', (d, b) => {
     if (!b.classList.contains('arm')) {
       b.classList.add('arm');
@@ -42092,6 +42276,12 @@ function buildHome3D(B, o, F, M, v0, Hh) {
     cylM(B, M, u, 31, SW + 4, 2.4, 3, C('#ffd98a'));
   }
   LAMPS.push({ x: F.W2(0, v0 - 14)[0], z: F.W2(0, v0 - 14)[1], y: 22, ch: chIdx(o.cx, o.cy) });
+  // ランクが上がると門構えが豪華になる（若頭で金の縁、組長で赤い垂れ幕も）
+  if (YK.rank >= 2) for (const u of [-94, 94]) boxM(B, M, u, 29.5, SW + 4, 7, 1, 7, C('#d4af37'), 11);
+  if (YK.rank >= 3) {
+    for (const u of [-60, 60]) boxM(B, M, u, 20, v0 - 19, 10, 12, 0.4, C('#8e1b1b'), 2);
+    boxM(B, M, 0, 27.5, SW + 4, 196, 1.6, 1.6, C('#d4af37'), 11);
+  }
   sitePad3D(B, o.site.s);
 }
 // 小拠点（事務所）：黒い壁の小さな事務所・瓦の屋根・提灯・看板。持ち主は旗の色で示し、自組織が奪うと看板に自組織名が重なる（sitesFX3D）
@@ -42293,6 +42483,26 @@ function sitesFX3D(R_, U_, vis) {
           else if (fac === 'cross') siteSign(DYN, F, half * 0.4, v0 - 1.6, 40, 26, 32, CLAN_KEY, C('#ffe082'));
         }
       }
+    }
+    // 自組織の拠点：入口に自組織色の提灯（奪った拠点は色で分かる。看板の自組織名と合わせた見た目）
+    if (f === 'me') {
+      const cc = C(YK.col);
+      if (b.k === 'kb') {
+        const fx2 = (b.s.sx > 0 ? b.o.x1 : b.o.x0) + b.s.sx * 2,
+          fy2 = (b.s.sy > 0 ? b.o.y1 : b.o.y0) + b.s.sy * 2;
+        cyl(DYN, fx2, fy2, 12, 18, 2.3, 2.3, cc, 10, 2);
+        if (b.s.sx) {
+          const ex = b.s.sx > 0 ? b.o.x1 : b.o.x0;
+          boxA(DYN, ex - 0.4, 12.5, b.o.cy - 9, ex + 0.4, 15.5, b.o.cy + 9, cc, 2); // のれん風の帯（正面）
+        } else {
+          const ey = b.s.sy > 0 ? b.o.y1 : b.o.y0;
+          boxA(DYN, b.o.cx - 9, 12.5, ey - 0.4, b.o.cx + 9, 15.5, ey + 0.4, cc, 2);
+        }
+      } else
+        for (const u of [-66, 66]) {
+          const p = b.F.W2(u, SW + 8);
+          cyl(DYN, p[0], p[1], 28, 35, 2.4, 2.4, cc, 10, 2);
+        }
     }
     // 遠くからの目印：敵の拠点は細い光の柱
     const d = hyp(b.x - player.x, b.y - player.y);
@@ -59820,12 +60030,20 @@ function guideClan() {
       `<b>武器の改造</b>（Lv3まで）：威力・装弾数・リロードが良くなる`,
       `<b>フロント企業</b>：毎分の収入と特典。<b>手配度★3以上</b>の間はガサ入れで止まる`,
       ...Object.keys(JOBS).map(k => `<b>${JOBS[k].ic}${JOBS[k].n}</b>：${JOBS[k].d}`),
-      '<b>🎲賭場</b>：丁半。勝ち負けは所持金だけに効き、ランクの金には入らない'
+      '<b>🎲賭場</b>：丁半。勝ち負けは所持金だけに効き、ランクの金には入らない',
+      `<b>🚨ガサ入れ</b>：手配度★${YB.heatMax}が${YZ.raid.need}秒続くと、自分の拠点に警察のガサ入れ。「守る／組員を逃がす（金庫の${Math.round(YZ.raid.seize * 100)}%没収）／賄賂」の三択`,
+      `<b>🔐金庫と護送</b>：みかじめの${Math.round(YZ.vault.rate * 100)}%は各拠点の金庫へ。${yen(YZ.vault.min)}以上溜まったら金庫タブから<b>護送</b>シノギで本部へ運ぶ（手間賃+${Math.round(YZ.vault.bonus * 100)}%。金が多いほど襲われやすく、失敗すると半分失う）`,
+      `<b>✦拠点の固有効果</b>：地区ごとに特典（秋葉原＝改造費2割引、銀座＝フロント収入+25%、浅草＝見回り2倍、豊洲＝地区内で車の傷が直る、その他＝みかじめ+5%）。拠点タブで確認できる`,
+      `<b>🤝仁義メーター</b>：地区ごとの店の信頼（0〜100）。見回り・用心棒で上がり、乱暴な取り立てで下がる。高いとみかじめが増え（最大+20%）、襲撃の知らせが${YZ.trust.warn}秒早い`,
+      `<b>特性と絆</b>：名のある組員には特性（鉄砲玉／交渉人／用心深い／頑丈）。一緒に戦うと忠誠が上がり、${YZ.bond.linkLoy}以上で<b>連携技</b>（乱闘でときどき同時に殴りかかる）。戦いの節目では絆エピソードも`,
+      seasonNm() ? `<b>季節</b>：いまは${seasonNm()}` : '<b>季節</b>：正月は取り立てが難しく、夏祭りは見回りの報酬増、年末は警察の警戒が強い（実日付）',
+      '<b>🏴抗争年表・🏅称号</b>：帳簿のタブで、拠点の奪い合いの歴史と、実績の称号を見られる',
+      `<b>🔥全面抗争</b>：二代目で東西決戦を制すると解放（組員のタブ）。敵が強化され、手打ち不可の挑戦モード`
     ]) +
     '<div class="gsub">下っ端への指示（応援ボタンを長押し・キー4〜7・パッドは十字→を長押し）</div>' +
     gTable(['指示', '動き'], Object.keys(ORDS).map(k => gRow(`${ORDS[k].ic} <b>${ORDS[k].n}</b>`, ORDS[k].d))) +
     '<div class="gsub">組長との戦い（本部へのカチコミ・大規模の抗争）</div>' +
-    gList(['地面に<b>赤い輪</b>が出たら、中の円がふちに届く前に外へ逃げる。輪の外なら無傷', '動きながら撃ち続けるのが近道。体力半分からはスタンガンが効く']) +
+    gList(['地面に<b>赤い輪</b>が出たら、中の円がふちに届く前に外へ逃げる。輪の外なら無傷', `輪を避け切ると<b>⚡見切り</b>：${YZ.counter.win}秒ほどのあいだ組長への次の一撃が${YZ.counter.mul}倍になり、下っ端の士気も上がる`, '動きながら撃ち続けるのが近道。体力半分からはスタンガンが効く']) +
     gTable(['組長', '必殺技'], ['raimon', 'ginsei', 'maru', 'kabuki', 'fukuro', 'akiba', 'kokuryu', 'cross', 'tokuryu'].map(f => gRow(`<b style="color:${FAC[f].col}">${BOSS[f].n}</b><br><small>${BOSS[f].ttl}</small>`, BOSS[f].spn))) +
     '<div class="gsub">東京統一のあと</div>' +
     gList([
@@ -60292,20 +60510,66 @@ function techoDetail(r) {
         .join('');
   return h;
 }
+let TECHO_MODE = 'rec';
+function techoChron() {
+  v4Init();
+  if (!YK.chron.length) return '<div class="dim">まだ年表に残る出来事はありません（拠点を奪うと記録されます）</div>';
+  return YK.chron
+    .map(c => {
+      const d = new Date(c.d);
+      return `<div class="tms"><b>${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}</b><div>${c.t}</div></div>`;
+    })
+    .join('');
+}
+function techoTitles() {
+  v4Init();
+  const got = titlesGot();
+  return (
+    `<div class="sts">持っている称号 <b>${got.length}</b>／${TITLES.length}</div>` +
+    TITLES.map(t => `<div class="tms">${got.includes(t) ? '🏅' : '🔒'} <b>${got.includes(t) ? t.n : '？？？'}</b><div class="dim">${t.d}</div></div>`).join('') +
+    ((G.totals && G.totals.def) || 0 ? '<div class="tms">🎖 <b>救国の侠客</b><div class="dim">首都防衛の勲章（従来の称号）</div></div>' : '')
+  );
+}
 function techoRender(i) {
   const b = $('techoBody');
+  if (TECHO_MODE === 'chron') {
+    b.innerHTML = techoTabs() + `<div class="gsub">🏴 抗争年表（新しい順）</div>` + techoChron();
+    bindTechoTabs(b);
+    b.scrollTop = 0;
+    return;
+  }
+  if (TECHO_MODE === 'title') {
+    b.innerHTML = techoTabs() + `<div class="gsub">🏅 実績・称号</div>` + techoTitles();
+    bindTechoTabs(b);
+    b.scrollTop = 0;
+    return;
+  }
   if (i != null && G.shifts[i]) {
     b.innerHTML = techoDetail(G.shifts[i]);
     $('techoBack').onclick = () => techoRender();
   } else {
     b.innerHTML =
+      techoTabs() +
       techoTotals() +
       T_`<div class="gsub">これまでのシノギ（新しい順・最大${TECHO_MAX}件）</div><div class="tlist">${shiftsHTML(G.shifts)}</div>` +
       `<div class="gsub">📖 物語（見た場面をもう一度）</div><div class="srow stl">${STORY.map((q, k) => `<button class="b" data-st="${k}"${YK.story[q.k] ? '' : ' disabled'}>${YK.story[q.k] ? q.n : '？？？'}</button>`).join('')}</div>`;
     b.querySelectorAll('[data-st]').forEach(x => (x.onclick = () => sceneShow(STORY[+x.dataset.st].L)));
     b.querySelectorAll('.shl').forEach(x => (x.onclick = () => techoRender(+x.dataset.i)));
+    bindTechoTabs(b);
   }
   b.scrollTop = 0;
+}
+function techoTabs() {
+  return `<div class="stabs">${[['rec', 'シノギ記録'], ['chron', '🏴 抗争年表'], ['title', '🏅 実績・称号']].map(([k, n]) => `<button class="b${TECHO_MODE === k ? ' on' : ''}" data-tm="${k}">${n}</button>`).join('')}</div>`;
+}
+function bindTechoTabs(b) {
+  b.querySelectorAll('[data-tm]').forEach(
+    x =>
+      (x.onclick = () => {
+        TECHO_MODE = x.dataset.tm;
+        techoRender();
+      })
+  );
 }
 function openTecho() {
   techoRender();
@@ -60321,6 +60585,293 @@ $('techoClose').onclick = () => closeTecho();
 $('techoOv').addEventListener('click', e => {
   if (e.target === $('techoOv')) closeTecho();
 });
+
+// 第4版：ガサ入れ・金庫と護送戦・見切り・拠点の固有効果・仁義メーター・季節・組員の特性と絆・抗争年表・実績と称号・全面抗争・裏社会ニュース
+// 数値は YZ（config/balance.js）。進行は YK の追加項目（旧セーブには YK0 の初期値が入る。組員の追加項目はここで補う）
+// ===== セーブの初期化ガード（追加のみ）
+function v4Init() {
+  if (!YK.vault) YK.vault = {};
+  if (!YK.trust) YK.trust = {};
+  if (!YK.chron) YK.chron = [];
+  if (!YK.epsSeen) YK.epsSeen = {};
+  if (YK.capAll == null) YK.capAll = 0;
+  if (YK.bossWin == null) YK.bossWin = 0;
+  if (YK.bossFlaw == null) YK.bossFlaw = 0;
+  if (YK.raidT == null) YK.raidT = 0;
+  if (YK.zen == null) YK.zen = 0;
+  for (const c of YK.crew || []) crewFix(c);
+}
+function crewFix(c) {
+  if (!c.trait) c.trait = ['gun', 'neg', 'guard', 'tough'][(CREW_NM.indexOf(c.n) + 3) % 4]; // 名前で決定的に（TRAITS の初期化前でも安全なよう id を直接引く）
+  if (c.war == null) c.war = 0;
+  if (c.loy == null) c.loy = YZ.bond.loy0;
+  if (c.lastWar == null) c.lastWar = 0;
+}
+// ===== 組員の特性（9）
+const TRAITS = [
+  { id: 'gun', n: '鉄砲玉', d: `攻撃+${Math.round((YZ.trait.gunDmg - 1) * 100)}%` },
+  { id: 'neg', n: '交渉人', d: `手打ち${Math.round(YZ.trait.negOff * 10)}割引・債権回収+${Math.round((YZ.trait.negSaiken - 1) * 100)}%` },
+  { id: 'guard', n: '用心深い', d: `留守の守り+${Math.round(YZ.trait.guardHold * 100)}%・防衛の加勢+1` },
+  { id: 'tough', n: '頑丈', d: `体力+${Math.round((YZ.trait.toughHp - 1) * 100)}%` }
+];
+function traitOf(c) {
+  return c && c.trait ? TRAITS.find(t => t.id === c.trait) : null;
+}
+function crewHasTrait(id) {
+  return (YK.crew || []).some(c => c.trait === id);
+}
+// ===== 季節・行事（8）：実日付で決まる
+function seasonK() {
+  const d = new Date(),
+    m = d.getMonth() + 1,
+    day = d.getDate();
+  if (m === 1 && day <= 7) return 'shogatsu';
+  if (m === 12 && day >= 20) return 'nenmatsu';
+  if ((m === 7 && day >= 15) || m === 8) return 'matsuri';
+  return '';
+}
+const SEASON_NM = {
+  shogatsu: '🎍 正月（取り立てが難しく、債権回収の稼ぎ減）',
+  nenmatsu: '🚔 年末（警察の警戒が強く、手配が冷めにくい）',
+  matsuri: '🏮 夏祭り（見回りの報酬増）'
+};
+function seasonNm() {
+  return SEASON_NM[seasonK()] || '';
+}
+// ===== 仁義メーター（6）：地区ごとの店の信頼（治安 DSEC とは別）
+function trustAt(x, y) {
+  v4Init();
+  const n = distAt(x, y).n;
+  return YK.trust[n] == null ? YZ.trust.start : YK.trust[n];
+}
+function trustAdd(x, y, v) {
+  v4Init();
+  const n = distAt(x, y).n;
+  YK.trust[n] = clamp((YK.trust[n] == null ? YZ.trust.start : YK.trust[n]) + v, 0, 100);
+}
+function trustMul(x, y) {
+  return lerp(YZ.trust.incLo, YZ.trust.incHi, trustAt(x, y) / 100);
+}
+// ===== 拠点の固有効果（5）
+const PERKS = {
+  秋葉原: { n: '武器の改造費が2割引', k: 'mod' },
+  銀座: { n: 'フロント企業の収入+25%', k: 'front' },
+  浅草: { n: '見回りの効果・報酬が2倍', k: 'miwari' },
+  豊洲: { n: '地区内で車の傷が直っていく', k: 'veh' }
+};
+function perkOf(b) {
+  return PERKS[b.dist] || { n: `みかじめ料+${Math.round(YZ.perk.generic * 100)}%`, k: 'inc' };
+}
+function ownPerk(k) {
+  // その固有効果の地区の拠点を1つでも持っているか
+  for (const b of BASES) if (baseOwner(b) === 'me' && PERKS[b.dist] && PERKS[b.dist].k === k) return true;
+  return false;
+}
+function modCostOf(k) {
+  const c = YE.modCost[modLv(k)];
+  return c == null ? null : Math.round(c * (ownPerk('mod') ? YZ.perk.modOff : 1));
+}
+// ===== 抗争年表（11）と裏社会ニュース（14）
+function chronAdd(t) {
+  v4Init();
+  YK.chron.unshift({ d: Date.now(), t });
+  YK.chron.length = Math.min(YK.chron.length, 120);
+}
+// 大事件だけ：通常バナーの代わりに新聞風に出す（呼び出し側で通常バナーを出さないこと）
+function newsShow(title, body) {
+  showBanner(`📰 東京裏社会ニュース`, `${title} ― ${body}`, '#90caf9');
+  hlSnap('news', `📰 ${title}`, 8);
+}
+// ===== 実績・称号（12）
+const TITLES = [
+  { n: '🌱 初陣の若中', d: '拠点を初めて奪う', ok: () => YK.capAll >= 1 },
+  { n: '🏴 シマ荒らし', d: '通算10拠点を奪う', ok: () => YK.capAll >= 10 },
+  { n: '👑 東京の顔役', d: '敵の拠点をすべて奪う', ok: () => takenN() >= TAKE_ALL },
+  { n: '⚔ 組長殺し', d: '組長を3人倒す', ok: () => YK.bossWin >= 3 },
+  { n: '🩸 無傷の組長殺し', d: '傷ひとつ負わず組長を倒す', ok: () => YK.bossFlaw >= 1 },
+  { n: '🕊 鉄の組長', d: '病院送りにならずに東京統一', ok: () => !!YK.unified && !(G.totals && G.totals.kia) },
+  { n: '🎖 救国の侠客', d: '首都防衛を成し遂げる', ok: () => !!((G.totals && G.totals.def) || 0) },
+  { n: '🌊 東西の覇者', d: '浪花連合との決戦に勝つ', ok: () => YK.kan === 2 },
+  { n: '🎌 二代目の器', d: '二代目を継ぐ', ok: () => (YK.ng || 0) >= 1 },
+  { n: '🔥 全面抗争の勝者', d: '全面抗争モードで拠点を奪う', ok: () => (YK.zenCap || 0) >= 1 }
+];
+function titlesGot() {
+  v4Init();
+  return TITLES.filter(t => {
+    try {
+      return t.ok();
+    } catch (e) {
+      return false;
+    }
+  });
+}
+// ===== 全面抗争（13）
+function zenUnlocked() {
+  return YK.kan === 2 && (YK.ng || 0) >= 1;
+}
+function zenSet(on) {
+  v4Init();
+  YK.zen = on ? 1 : 0;
+  if (on) {
+    YK.truce = {};
+    chronAdd('🔥 全面抗争を始めた（手打ち不可・敵は強化）');
+    showBanner('🔥 全面抗争', '全勢力が敵に回る。手打ちはできない', '#ff5252');
+    SND.alarm();
+  } else showMsg('🔥 全面抗争を終えた', 2.4);
+  ykSave();
+}
+// ===== ガサ入れ（2）
+function raidTarget() {
+  const own = BASES.filter(b => baseOwner(b) === 'me' && b.k !== 'home');
+  if (!own.length) return BASES[0];
+  own.sort((a, b) => (YK.vault[b.id] || 0) - (YK.vault[a.id] || 0));
+  return own[0];
+}
+function raidEvent() {
+  const b = raidTarget();
+  if (!b) return;
+  YK.raidT = 0;
+  YK.gasaBase = b.id;
+  const v = Math.round(YK.vault[b.id] || 0),
+    cost = YZ.raid.bribe[YK.rank];
+  SND.alarm();
+  sceneShow(
+    [
+      { w: 'oni', t: `ガサ入れだ！ ${baseName(b)}に捜査員が入った。金庫には${v ? yen(v) : '金'}が入っている…` },
+      { w: 'n', t: 'どう切り抜ける？' }
+    ],
+    null,
+    [
+      {
+        t: '🛡 金庫を守る（その拠点へ攻め込んできた敵と戦う）',
+        f: () => {
+          showMsg(`🛡 ${baseName(b)}を守り抜け！ 勝てば金庫は無事で、手配も下がる`, 3.4);
+          const inc = startDef({ base: b });
+          if (inc) inc.gasa = 1;
+          else {
+            // 乱闘を起こせなかった時は、その場で守り切ったことにする
+            YK.heat = Math.max(0, YK.heat - YZ.raid.heatOff);
+            showMsg('🛡 組員が金庫を守り切った（手配度ダウン）', 2.6);
+          }
+        }
+      },
+      {
+        t: `🏃 組員を逃がす（金庫の${Math.round(YZ.raid.seize * 100)}%を没収・手配度ダウン）`,
+        f: () => {
+          const lost = Math.round((YK.vault[b.id] || 0) * YZ.raid.seize);
+          if (lost) YK.vault[b.id] -= lost;
+          YK.heat = Math.max(0, YK.heat - YZ.raid.heatOff);
+          ykSave();
+          showMsg(`🏃 組員は全員逃げ切った。金庫から${yen(lost)}を没収された（手配度ダウン）`, 3.2);
+        }
+      },
+      {
+        t: `💴 賄賂で見逃してもらう（${yen(cost)}・手配度★1に）`,
+        f: () => {
+          if (YK.cash < cost) {
+            const lost = Math.round((YK.vault[b.id] || 0) * YZ.raid.seize);
+            if (lost) YK.vault[b.id] -= lost;
+            YK.heat = Math.max(0, YK.heat - YZ.raid.heatOff);
+            showMsg(`💴 金が足りず話が流れた…金庫から${yen(lost)}を没収された`, 3);
+          } else {
+            ykPay(cost, 'ガサ入れの賄賂');
+            YK.heat = 1;
+            showMsg('💴 「…今日は見なかったことにしよう」（手配度★1）', 3);
+          }
+          ykSave();
+        }
+      }
+    ]
+  );
+}
+// ===== 金庫（3）：みかじめの一部が拠点の金庫に溜まる
+function vaultAccrue(total) {
+  v4Init();
+  let put = 0;
+  for (const b of BASES) {
+    if (baseOwner(b) !== 'me') continue;
+    const share = YB.income[b.k] * (1 + bLv(b) * YE.lvInc) * (0.4 + 0.6 * (dsecAt(b.x, b.y) / 100));
+    const v = Math.round(share * YZ.vault.rate);
+    if (v > 0) {
+      YK.vault[b.id] = (YK.vault[b.id] || 0) + v;
+      put += v;
+    }
+  }
+  return Math.max(0, total - put); // 残りが現金で入る
+}
+function vaultTotal() {
+  v4Init();
+  let v = 0;
+  for (const k in YK.vault) v += YK.vault[k];
+  return v;
+}
+// ===== 絆エピソード（10）
+let bondT = 20;
+function bondCheck() {
+  if (SC.on || G.paused || INC.some(i => i.kind && !i.done && i.arrived)) return;
+  for (const c of YK.crew) {
+    crewFix(c);
+    const idx = YK.epsSeen[c.n] || 0;
+    if (idx >= YZ.bond.eps.length || c.war < YZ.bond.eps[idx]) continue;
+    YK.epsSeen[c.n] = idx + 1;
+    c.loy = clamp(c.loy + YZ.bond.loyUp, 0, 100);
+    ykSave();
+    const L = [
+      [
+        { w: '_' + c.n, t: '兄貴、いつも背中を預けてくれてありがとうございます。俺、この組のためなら命張ります' },
+        { w: 'n', t: `${c.n}の忠誠が上がった（${c.loy}）。一緒に戦った回数 ${c.war}回` }
+      ],
+      [
+        { w: '_' + c.n, t: '昔は半端な生き方をしてきました。でも今は違います。兄貴の組が、俺の居場所です' },
+        { w: 'n', t: `${c.n}の忠誠が上がった（${c.loy}）${c.loy >= YZ.bond.linkLoy ? '。連携技が使えるようになった' : ''}` }
+      ],
+      [
+        { w: '_' + c.n, t: '東京の空が、少しずつ俺たちの色に染まってきましたね。最後まで付き合いますよ、兄貴' },
+        { w: 'n', t: `${c.n}の忠誠が上がった（${c.loy}）。連携技：乱闘でときどき同時に殴りかかる` }
+      ]
+    ][idx];
+    sceneShow(L, null);
+    return;
+  }
+}
+// ===== 毎フレーム（updateOutrage から）
+let v4T = 0,
+  loyT = 0;
+function updateV4(dt) {
+  v4Init();
+  // 見切りの残り時間
+  if (OF.counterWin) {
+    OF.counterWin.t -= dt;
+    if (OF.counterWin.t <= 0 || OF.counterWin.q.gone || OF.counterWin.q.state !== 'en') OF.counterWin = null;
+  }
+  v4T -= dt;
+  if (v4T > 0) return;
+  v4T = 1;
+  // ガサ入れ：手配度★5が続くと起きる
+  if (heatN() >= YB.heatMax && !SC.on && !INC.some(i => i.gasa && !i.done)) {
+    YK.raidT = (YK.raidT || 0) + 1;
+    if (YK.raidT === YZ.raid.need - 15) showMsg('🚨 刑事の動きが慌ただしい…ガサ入れが近いかもしれない', 3);
+    if (YK.raidT >= YZ.raid.need) raidEvent();
+  } else YK.raidT = Math.max(0, (YK.raidT || 0) - 2);
+  // 忠誠の目減り（長く一緒に戦っていない組員）
+  loyT += 1;
+  if (loyT >= YZ.bond.decayT) {
+    loyT = 0;
+    for (const c of YK.crew) {
+      crewFix(c);
+      if (G.time - (c.lastWar || 0) > YZ.bond.decayT && c.loy > 0) c.loy = Math.max(0, c.loy - YZ.bond.decay);
+    }
+  }
+  bondT -= 1;
+  if (bondT <= 0) {
+    bondT = 15;
+    bondCheck();
+  }
+  // 豊洲の固有効果：地区内では車の傷が少しずつ直る
+  if (ownPerk('veh') && player && player.spec && player.spec.draw !== 'foot' && distAt(player.x, player.y).n === '豊洲' && player.dmg > 0)
+    player.dmg = Math.max(0, player.dmg - 1);
+}
+v4Init();
 
 // 起動処理と毎フレームのループ frame()
 // 出陣の位置：自分の本部の前（受付パッドの道路側）。徒歩なら歩道、車両なら車線

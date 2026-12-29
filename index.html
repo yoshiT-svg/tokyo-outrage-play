@@ -4792,6 +4792,80 @@ html[lang="en"] .np .rec dl {
 .stl button {
   min-height: 42px;
 }
+
+/* ===== 第5版 ===== */
+.scc.col {
+  flex-direction: column;
+}
+.scc.col .big {
+  flex: none;
+  width: 100%;
+  min-height: 46px;
+}
+#sceneBody {
+  max-height: 94dvh;
+  overflow: auto;
+}
+.utb {
+  width: 100%;
+  table-layout: fixed;
+}
+.utb th:nth-child(2) {
+  width: 66px;
+}
+.utb th:nth-child(3) {
+  width: 104px;
+}
+.utb td {
+  overflow-wrap: anywhere;
+}
+.utb td .b {
+  width: 100%;
+  padding: 3px 4px;
+}
+.utb .gnum .b {
+  width: 36px;
+  min-width: 36px;
+  padding: 3px 0;
+}
+.cbt {
+  display: flex;
+  gap: 6px;
+  margin-top: 5px;
+}
+.cbt .b {
+  flex: 1;
+  white-space: nowrap;
+}
+.cbt .b:last-child {
+  flex: none;
+  width: 44px;
+}
+.cbt .b.on {
+  background: #5d1212;
+  border-color: #ffd54f;
+}
+.vlist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 6px;
+  font-size: 12px;
+}
+.vlist .on {
+  color: #ffd54f;
+}
+.utb td:first-child {
+  white-space: normal;
+}
+/* ===== 第6版：拠点の修理 */
+.utb .fix {
+  margin-top: 4px;
+  padding: 5px 8px;
+  font-size: 11px;
+  border-color: #ff8a65;
+  color: #ffccbc;
+}
 </style>
 </head>
 <body>
@@ -4936,7 +5010,7 @@ html[lang="en"] .np .rec dl {
 <script>
 (()=>{
 'use strict';
-const BUILD_ID='de6bf3ccb0';window.__BUILD=BUILD_ID;
+const BUILD_ID='9e196d3e6c';window.__BUILD=BUILD_ID;
 // 共通の土台：DOM参照・保存(store)・乱数(RR)・数学ヘルパー
 const $ = id => document.getElementById(id);
 const cv = $('c');
@@ -7985,8 +8059,8 @@ const ARMOR_ORDER = ['uniform', 'vest', 'sat'];
 const INCS = {
   protect: { n: '店への嫌がらせ', facs: [1, 1], per: [2, 4], sec: 8, score: 500 },
   small: { n: '小規模抗争', facs: [1, 1], per: [4, 4], sec: 10, score: 1000 },
-  mid: { n: '中規模抗争', facs: [1, 1], per: [8, 8], sec: 14, score: 2500 },
-  large: { n: '大規模抗争', facs: [2, 2], per: [8, 8], sec: 20, score: 5000 },
+  mid: { n: '中規模抗争', facs: [1, 1], per: [8, 8], sec: 14, score: 2000 },
+  large: { n: '大規模抗争', facs: [2, 2], per: [8, 8], sec: 20, score: 3500 },
   raid: { n: '仮設アジト襲撃', facs: [1, 2], per: [3, 4], sec: 20, score: 1600 },
   martial: { n: '皇居周辺の大抗争', facs: [9, 9], per: [2, 2], sec: 40, score: 6000 }, // 国旗への発砲（厳戒令）
   // テロ集団（山手線の駅の近く）：5〜8人。ほかの勢力とは抗争せず、市民を無差別に襲う
@@ -8023,7 +8097,7 @@ const YB = {
   defGap: [110, 210], // 自分の拠点が攻められるまでの間（治安100%の時。低いほど短い）
   defT: 150, // 間に合わないと拠点を失う
   incomeT: 60, // みかじめ料の間隔
-  income: { kb: 40, hq: 150, home: 60 }, // 1回分（治安が悪いと減る）
+  income: { kb: 120, hq: 450, home: 180 }, // 1回分（治安が悪いと減る）
   capR: 4200, // 乱闘に勝った時に奪える拠点までの距離
   heatMax: 5,
   heatCool: 70, // 手配度が1つ下がるまでの秒
@@ -8068,10 +8142,29 @@ const YZ = {
   perk: { modOff: 0.8, frontMul: 1.25, generic: 0.05 }, // 秋葉原=改造費 modOff 倍・銀座=フロント収入 frontMul 倍・汎用=その拠点の収入+generic
   trust: { start: 50, miwari: 3, yojin: 5, harsh: -6, gentle: 4, hi: 70, warn: 20, incLo: 0.8, incHi: 1.2 }, // 仁義メーター（地区ごと 0〜100）
   season: { matsuriMiwari: 1.5, shogatsuSaiken: 0.7, nenmatsuHeat: 0.6 }, // 夏祭り=見回り増・正月=回収減・年末=手配の下がり方が遅い
-  trait: { gunDmg: 1.2, toughHp: 1.25, guardHold: 0.05, negOff: 0.8, negSaiken: 1.25 },
+  trait: { gunDmg: 1.2, toughHp: 1.25, guardHold: 0.1, negOff: 0.8, negSaiken: 1.25 },
   bond: { loy0: 50, loyUp: 6, decay: 1, decayT: 120, linkLoy: 70, linkP: 0.3, eps: [3, 8, 15] }, // 一緒に戦うと忠誠+（empire.js の固定+2）、絆エピソードで loyUp 上がる。放置で少し下がる。忠誠 linkLoy 以上で連携技
-  zen: { kf: 0.3, dmg: 0.3 } // 全面抗争：敵の打たれ強さ・攻撃力が ng と別に上がる
+  medDown: 0.7, // 手当て上手：味方が起き上がるまでの秒の倍率
+  eyeWin: 1.15, // 目利き：乱闘に勝った時の賞金の倍率
+  drv: { amb: 0.5, dmg: 0.8 }, // 運転上手：護送で襲われる確率・車の傷の倍率
+  faceTrust: 2, // 顔が広い：仁義の上がり方の倍率
+  team: [2, 3, 3, 4], // 出陣メンバーの人数（ランクごと）
+  restXp: 0.3, // 留守番の組員に入る経験の割合
+  // 全面抗争：kf・dmg＝敵の打たれ強さ・攻撃力（ng と別）、up＝制するたびの上乗せ、keep＝始めに手元に残る小拠点、
+  // wave＝襲撃の波の間隔（秒）、n＝1波の数（拠点が big 以上で+1）、hold＝留守の守りの倍率、win＝制した時の賞金
+  zen: { kf: 0.3, dmg: 0.3, up: 0.3, keep: 6, first: 30, wave: [60, 85], n: 2, big: 14, hold: 0.6, win: 200000 }
 };
+// 第6版：建物の炎上と倒壊（sim/ruin_fx.js）。燃え方・強度の数値は sim/ruin.js の FCFG
+const YR = {
+  stSec: -24, // 警察署が倒壊した時の、その地区の治安
+  hqT: 180, // 警視庁本部を半壊させた後、警察の応援が遅れる秒
+  late: 40, // 遅れて来るまでの秒
+  fix: { kb: [0, 0, 1500, 3000], hq: [0, 0, 5000, 10000] }, // 奪った拠点の修理費（一部崩落・半壊）
+  inc: 0.5, // 修理するまでのみかじめ料の倍率
+  ft: { max: 2, from: [900, 1700], wait: 56, sp: 300, near: 165, lim: 70, cells: 5, pw: 0.0115, see: 1200 } // 消防車：台数・出てくる距離・出火から来るまで・速さ・止まる距離・着かない時の秒・一度に消す区画・消す強さ
+};
+// 組員の特性の並び（起動の途中で使うのでここに置く。中身は sim/v4.js の TRAITS）
+const TRAIT_IDS = ['tough', 'gun', 'neg', 'guard', 'med', 'eye', 'drv', 'face'];
 const MOD_W = ['pistol', 'smg', 'rifle', 'sniper', 'rocket'];
 // お金の表示（1＝1,000円）
 function yen(v) {
@@ -8111,15 +8204,23 @@ const YK0 = () => ({
   vault: {}, // 拠点の金庫に溜まった金 { baseId: 金額 }
   trust: {}, // 仁義メーター { 地区名: 0〜100 }
   chron: [], // 抗争年表 [{ d 日時, t 文 }]
+  dmg: {}, // 修理がまだの拠点 { baseId: 2 一部崩落・3 半壊 }
   capAll: 0, // 通算の奪取数
   bossWin: 0, // 組長を倒した数
   bossFlaw: 0, // 無傷で組長を倒した数
   raidT: 0, // 手配度★5が続いた秒
   gasaBase: null, // ガサ入れの対象拠点の id（守備中だけ残る。決着したら必ず null に戻す）
   zen: 0, // 全面抗争モード中か
-  epsSeen: {} // 絆エピソードを見た組員 { 名前: 回数 }
+  epsSeen: {}, // （旧）絆エピソードを見た組員。第5版からは組員の c.eps
+  // 第5版
+  v5: 1,
+  ttl: {}, // 取った称号（周回しても残る）
+  hospN: 0, // この代で病院送りになった回数
+  esc: null, // 護送中の金 { id, amt }（途中で閉じても半分戻る）
+  zenWin: 0, // 全面抗争を制した回数
+  zenWv: 0
 });
-const YK = Object.assign(YK0(), store.get('yk', null) || {});
+const YK = (s => Object.assign(YK0(), s ? { v5: 0 } : {}, s || {}))(store.get('yk', null)); // 前の版のセーブは v5 が 0 のまま来る（sim/v4.js で補う）
 
 // 【調整値】プレイヤーの武器（すべて弾数無制限。装填数ぶん撃つとリロード）
 // inf：対歩兵、veh：対車両（'kill'＝即大破）、cd：発射間隔、mag：装填数、rl：リロード秒、rng：射程px、spr：ばらつき
@@ -9923,7 +10024,7 @@ function damagePlayer(amt, nx, ny, kind) {
   const p = player;
   if (!p || OF.dead || p.burning || p.spec.draw === 'foot') return;
   if (p.spec.robot) return; // 湾岸ガーディアンは完全無敵（sim/robot.js）
-  const a = kind === 'raw' ? amt : amt * BAL.vdmgK;
+  const a = (kind === 'raw' ? amt : amt * BAL.vdmgK) * (crewHasTrait('drv') ? YZ.drv.dmg : 1); // 運転上手の組員
   G.hitF = Math.min(1, G.hitF + 0.15 + a * 0.01);
   G.ca = Math.min(1, G.ca + 0.2 + a * 0.01);
   const b4 = stageOf(p);
@@ -10982,7 +11083,8 @@ function openRaid(b, s) {
     hq = b && b.k === 'hq',
     size = hq && YK.rank === 0 ? 'mid' : rankSize(),
     n = YB.men[size],
-    quiet = s && (s.quietT || 0) > G.time,
+    gone = s && s.o && s.o.fbGone,
+    quiet = gone || (s && (s.quietT || 0) > G.time),
     cur = INC.find(i => !i.done && (b ? i.base === b : i.st === s)),
     rest = b ? basesOf(f).length : 0,
     ally = YB.ally[size] + (player.spec.crew ? YB.crew : 0),
@@ -10998,7 +11100,7 @@ function openRaid(b, s) {
     `<div class="sts">${INCS[size].n}：${b ? facS(f) : '警察'}${n}人${size === 'large' ? `＋別の勢力${n}人` : ''}${b ? (quietAt(b.x, b.y) ? '' : `＋警察${n}人`) : `＋敵勢力${n}人`} との三つ巴<br>こちら：自分＋${ally}人${player.spec.crew ? '（組員4人を含む）' : ''}</div>` +
     (b
       ? `<div class="sts dim">${hq ? `落とすと${FAC[f].n}が傘下に入り、残りの小拠点もすべて手に入る${rest > 1 ? '。小拠点が残っていると加勢4人が来る' : ''}` : '勝てばこの拠点が手に入る'}</div>`
-      : `<div class="sts dim">${quiet ? 'この警察署は今おとなしくしている' : `勝つと${Math.round(YB.quietT / 60)}分間、この地区に警察が来ない（治安は大きく下がり、手配度も上がる）`}</div>`) +
+      : `<div class="sts dim">${gone ? '倒壊した。引き上げるまで、この地区に警察の応援は来ない' : quiet ? 'この警察署は今おとなしくしている' : `勝つと${Math.round(YB.quietT / 60)}分間、この地区に警察が来ない（治安は大きく下がり、手配度も上がる）`}</div>`) +
     `<div class="srow"><button class="b big" id="sRaid"${quiet ? ' disabled' : ''}>🔥 カチコミ</button>` +
     (b && !truceOn(f) ? `<button class="b big" id="sTruce"${YK.cash < c ? ' disabled' : ''}>🤝 手打ち<small>${yen(c)}で${Math.round(YB.truceT / 60)}分休戦</small></button>` : '') +
     `<button class="b big" id="sClose">やめる</button></div>`;
@@ -11366,7 +11468,7 @@ function updateNPC(v, dt) {
 }
 function tryRecover(v) {
   v.still = 0;
-  if (v.retire || v.pv || v.gang || v.allyCar || v.cs) return;
+  if (v.retire || v.ftruck || v.pv || v.gang || v.allyCar || v.cs) return;
   const gi = Math.round(v.x / P),
     gj = Math.round(v.y / P);
   const onH = Math.abs(v.y - gj * P) < HR - 6 && Math.abs(v.x - gi * P) > HR + 10,
@@ -12006,6 +12108,7 @@ function hurtPlayer(dmg, src) {
     return false;
   }
   OF.inv = BAL.iframe;
+  for (const i of INC) if (i.kind && !i.done && i.arrived) i.hurtP = 1; // 「無傷の組長殺し」の判定
   if (src && src.slow) OF.slowT = 1.2;
   if (body <= 0) {
     G.hitF = Math.min(1, G.hitF + 0.2);
@@ -14028,10 +14131,11 @@ function pickRivals(x, y, n, no) {
   return c.slice(0, n).map(q => q[0]);
 }
 function quietAt(x, y) {
-  return (YK.quiet[distAt(x, y).n] || 0) > 0;
+  return (YK.quiet[distAt(x, y).n] || 0) > 0 || copDown(x, y);
 }
 function brawl(o) {
   let size = o.size || rankSize(),
+    late = 0,
     facs;
   const nf = size === 'large' ? 2 : 1;
   if (o.kind === 'war') {
@@ -14043,7 +14147,10 @@ function brawl(o) {
     if (!main) return null;
     facs = [main];
     if (nf > 1) facs.push(...pickRivals(o.x, o.y, 1, [main]));
-    if (!quietAt(o.x, o.y) && !facs.includes('police')) facs.push('police');
+    if (!quietAt(o.x, o.y) && !facs.includes('police')) {
+      if (copLate()) late = 1; // 警視庁本部が半壊：遅れて来る
+      else facs.push('police');
+    }
   }
   const inc = spawnIncident({
     type: size,
@@ -14077,6 +14184,8 @@ function brawl(o) {
   else if (o.kind === 'station') inc.n = `${o.st.name}へのカチコミ`;
   else if (o.kind === 'war') inc.n = `${facS(facs[0])}×${facS(facs[1])}の抗争`;
   if (inc.base) inc.dist = inc.base.dist;
+  if (late) inc.late = YR.late;
+  ruinThin(inc);
   return inc;
 }
 function baseName(b) {
@@ -14124,6 +14233,7 @@ function stationHit(s) {
     return;
   }
   if ((s.quietT || 0) > G.time) return;
+  if (s.o && s.o.fbGone) return; // 倒壊した警察署
   const inc = brawl({ kind: 'station', x: s.x, y: s.y, st: s });
   if (!inc) return;
   arriveNow(inc);
@@ -14147,9 +14257,10 @@ function kobunJoin(inc) {
   if (inc.kob) return;
   inc.kob = 1;
   crewSync();
+  const tm = teamList();
   const g = inc.kind === 'def' && inc.base ? Math.min(4, Math.floor(bGuard(inc.base) / 4) + (bLv(inc.base) >= 3 ? 1 : 0)) + (typeof crewHasTrait === 'function' && crewHasTrait('guard') ? 1 : 0) : 0, // 置いていた舎弟の加勢＋用心深い組員
     n = (YB.ally[inc.size] || YB.ally.small) + g;
-  for (let k = 0; k < n; k++) mkKobun(inc, player.x, player.y, 46, k, 0, YK.crew[k]);
+  for (let k = 0; k < n; k++) mkKobun(inc, player.x, player.y, 46, k, 0, tm[k]); // 先頭は出陣メンバー
   yojJoin(inc);
   if (!crewJoin(inc)) showMsg(`👊 下っ端${n}人が加勢に来た！（足止め役。倒すのはお前だ）`, 2.4);
 }
@@ -14278,6 +14389,7 @@ function kobunOrder() {
 function baseSet(b, f, quiet) {
   if (f === b.fac0) delete YK.own[b.id];
   else YK.own[b.id] = f;
+  if (f !== 'me' && YK.dmg) delete YK.dmg[b.id];
   turfChanged();
   if (!quiet) SND.fanfare();
   rankCheck();
@@ -14293,6 +14405,7 @@ function brawlWin(inc) {
   if (inc.kind === 'job') return 'シノギの邪魔者を追い払った';
   if (inc.fin) {
     YK.kan = 2;
+    YK.bossWin++;
     addScore(100000);
     ykSave();
     showBanner('🤝 東西決着', `浪花連合に勝った　+${yen(100000)}`, '#ffd54f', 'gold');
@@ -14333,9 +14446,12 @@ function captureBase(b, inc) {
   const f = baseOwner(b);
   if (f === 'me') return '';
   baseSet(b, 'me');
+  if (b.o.fb && b.o.fb.st >= 2) {
+    dmgSet(b, b.o.fb.st);
+    setTimeout(() => dmgOf(b) && showMsg(`🔧 ${baseName(b)}は壊れている。修理（${yen(fixCost(b))}）するまで、みかじめ料は半分`, 3.4), 2600);
+  }
   if (typeof chronAdd === 'function') {
     YK.capAll = (YK.capAll || 0) + 1;
-    if (YK.zen) YK.zenCap = (YK.zenCap || 0) + 1;
     chronAdd(`🏴 ${baseName(b)}を${FAC[f].n}から奪った（${takenN()}/${TAKE_ALL}）`);
   }
   let msg = `🏴 ${baseName(b)}が${FAC.me.n}のものになった`;
@@ -14345,11 +14461,12 @@ function captureBase(b, inc) {
     // 本部が落ちた：残りの小拠点ごと傘下に入る
     const rest = basesOf(f);
     for (const r of rest) baseSet(r, 'me', true);
+    YK.capAll += rest.length; // まとめて手に入れた小拠点も数える
     YK.fallen[f] = 1;
     delete YK.truce[f];
     if (inc.hqKing) {
       YK.bossWin = (YK.bossWin || 0) + 1;
-      if (OF.hp >= BAL.hp) YK.bossFlaw = (YK.bossFlaw || 0) + 1;
+      if (!inc.hurtP && !inc.cheat) YK.bossFlaw = (YK.bossFlaw || 0) + 1;
     }
     if (typeof chronAdd === 'function') chronAdd(`🍶 ${FAC[f].n}が傘下に入った`);
     msg = `🍶 ${FAC[f].n}が${FAC.me.n}の傘下に入った！${rest.length ? `（残りの小拠点${rest.length}か所も）` : ''} 組員が乱闘に加わる`;
@@ -14477,6 +14594,7 @@ function outrageReset() {
   YT.cop = 2;
   for (const s of SITES) s.quietT = 0;
   for (const q of peds) if (q.kobun) q.gone = true;
+  escSettle(false, true);
   JOB = null;
   TELE.length = 0;
   ORD.k = 'free';
@@ -14489,7 +14607,7 @@ function incomeNow() {
   let v = 0;
   for (const b of BASES) {
     if (baseOwner(b) !== 'me') continue;
-    v += YB.income[b.k] * (1 + bLv(b) * YE.lvInc) * (0.4 + 0.6 * (dsecAt(b.x, b.y) / 100)) * (typeof trustMul === 'function' ? trustMul(b.x, b.y) : 1) * (typeof perkOf === 'function' && perkOf(b).k === 'inc' ? 1 + YZ.perk.generic : 1);
+    v += (dmgOf(b) ? YR.inc : 1) * YB.income[b.k] * (1 + bLv(b) * YE.lvInc) * (0.4 + 0.6 * (dsecAt(b.x, b.y) / 100)) * (typeof trustMul === 'function' ? trustMul(b.x, b.y) : 1) * (typeof perkOf === 'function' && perkOf(b).k === 'inc' ? 1 + YZ.perk.generic : 1);
   }
   return Math.round(v + YK.men * 2 + (heatN() >= 3 ? 0 : frontInc()));
 }
@@ -14543,7 +14661,7 @@ function updateOutrage(dt) {
       if (INC.filter(i => i.kind === 'war' && !i.done).length < YB.warMax) startWar();
     }
     // 自分の拠点が攻められる：治安が低いほど早い
-    YT.def -= dt * (1.8 - 1.4 * (ownSec() / 100));
+    if (!YK.zen) YT.def -= dt * (1.8 - 1.4 * (ownSec() / 100));
     if (YT.def <= 0) {
       YT.def = lerp(YB.defGap[0], YB.defGap[1], RR()) * (YK.kan === 1 ? 0.6 : 1);
       if (!INC.some(i => i.kind === 'def' && !i.done)) {
@@ -14595,6 +14713,13 @@ function updateOutrage(dt) {
       if (inc.back <= 0) {
         inc.back = null;
         reinforce(inc, inc.facs[0], 4, `${facS(inc.facs[0])}の小拠点から加勢4人が到着！`);
+      }
+    }
+    if (inc.late > 0) {
+      inc.late -= dt;
+      if (inc.late <= 0) {
+        if (!inc.facs.includes('police')) inc.facs.push('police');
+        reinforce(inc, 'police', YB.men[inc.size] || 4, '遅れていた警察が到着！');
       }
     }
     if (inc.copT == null) inc.copT = heatN() >= 3 && inc.facs.includes('police') ? 12 : -1;
@@ -14687,6 +14812,7 @@ function pickDefBase() {
   return b;
 }
 function startDef(o = {}) {
+  // o：{ base, main 勢力, size, gasa ガサ入れ, quiet 知らせを出さない（全面抗争の波） }
   let b = pickDefBase();
   if (!b) return null;
   if (o.base) b = o.base;
@@ -14696,6 +14822,7 @@ function startDef(o = {}) {
   const inc = brawl({ kind: 'def', x: b.x, y: b.y, main: f, base: b, size: o.size });
   if (!inc) return null;
   if (o.gasa) inc.gasa = 1;
+  if (o.quiet) return inc;
   SND.alert();
   HAP.play('alert');
   if (o.gasa) {
@@ -14823,7 +14950,7 @@ function guardAuto() {
 }
 // 留守でも守り切る確率
 function holdP(b) {
-  return Math.min(0.9, bGuard(b) * YE.gHold + bLv(b) * YE.lvHold + (typeof crewHasTrait === 'function' && crewHasTrait('guard') ? YZ.trait.guardHold : 0));
+  return Math.min(0.9, bGuard(b) * YE.gHold + bLv(b) * YE.lvHold + (restHasTrait('guard') ? YZ.trait.guardHold : 0)) * (YK.zen ? YZ.zen.hold : 1);
 }
 function defTime(b) {
   return YB.defT + bLv(b) * YE.lvT + (YK.front.ken ? 40 : 0);
@@ -14896,13 +15023,23 @@ function crewNeed(c) {
 function crewWin(inc) {
   const v = { small: 3, mid: 5, large: 8 }[inc.size] || 3,
     up = [];
+  for (const c of YK.crew) {
+    // 留守番も、少しだけ経験を積む
+    if (teamList().includes(c) || c.lv >= YE.crewLv) continue;
+    c.xp += v * YZ.restXp;
+    while (c.lv < YE.crewLv && c.xp >= crewNeed(c)) {
+      c.xp -= crewNeed(c);
+      c.lv++;
+      up.push(c);
+    }
+  }
   for (const q of peds) {
     if (!q.cm || q.allyInc !== inc) continue;
     const c = q.cm;
     if (typeof crewFix === 'function') crewFix(c);
     c.war = (c.war || 0) + 1;
     c.loy = clamp((c.loy == null ? YZ.bond.loy0 : c.loy) + 2, 0, 100);
-    c.lastWar = G.time;
+    c.idle = 0;
     if (c.lv >= YE.crewLv) continue;
     c.xp += v * (q.state === 'down' ? 0.5 : 1);
     while (c.lv < YE.crewLv && c.xp >= crewNeed(c)) {
@@ -14966,7 +15103,7 @@ function kobDmg(q) {
   return YB.kobun.dmg * (q.kfac !== 'me' ? 1.3 : 1) * h * (q.cm ? (1 + (q.cm.lv - 1) * YE.crewDmg) * (q.cm.trait === 'gun' ? YZ.trait.gunDmg : 1) : 1);
 }
 function kobDown(q) {
-  return (q.yoj ? YE.yoj.down : YB.help.down.kobun) * (q.allyInc && q.allyInc.heir ? 0.6 : 1);
+  return (q.yoj ? YE.yoj.down : YB.help.down.kobun) * (q.allyInc && q.allyInc.heir ? 0.6 : 1) * (crewHasTrait('med') ? YZ.medDown : 1);
 }
 // ===== 下っ端への指示：free 自由・guard 俺を守れ・gather 集まれ・focus あいつを狙え
 const ORD = { k: 'free', foc: null };
@@ -15124,8 +15261,9 @@ function rebel(f) {
 // 二代目に継がせる（2周目）：シマは最初から。組・金の半分・舎弟・組員・用心棒・改造・フロント企業は残る
 function nextGen() {
   const keep = {};
-  for (const k of ['name', 'crest', 'col', 'men', 'crew', 'mod', 'front', 'yoj', 'heirApp', 'chron', 'capAll', 'bossWin', 'bossFlaw', 'epsSeen', 'trust']) keep[k] = YK[k]; // trust（仁義）は組の評判として二代目にも引き継ぐ
-  const cash = Math.round(YK.cash / 2),
+  for (const k of ['name', 'crest', 'col', 'men', 'crew', 'mod', 'front', 'yoj', 'heirApp', 'chron', 'capAll', 'bossWin', 'bossFlaw', 'epsSeen', 'trust', 'ttl', 'zenCap', 'zenWin']) keep[k] = YK[k]; // trust（仁義）は組の評判として二代目にも引き継ぐ
+  titleTick(true);
+  const cash = Math.round((YK.cash + vaultTotal()) / 2), // 拠点の金庫の金も合わせて半分
     ng = (YK.ng || 0) + 1,
     st = YK.story;
   Object.assign(YK, YK0(), keep, { cash: Math.max(300, cash), ng });
@@ -15137,10 +15275,10 @@ function nextGen() {
   ykSave();
 }
 function ngKf() {
-  return 1 / (1 + (YK.ng || 0) * YE.ng.kf + (YK.zen ? YZ.zen.kf : 0));
+  return 1 / (1 + (YK.ng || 0) * YE.ng.kf + (YK.zen ? YZ.zen.kf * (1 + Math.min(3, YK.zenWin || 0) * YZ.zen.up) : 0));
 }
 function ngDmg() {
-  return 1 + (YK.ng || 0) * YE.ng.dmg + (YK.zen ? YZ.zen.dmg : 0);
+  return 1 + (YK.ng || 0) * YE.ng.dmg + (YK.zen ? YZ.zen.dmg * (1 + Math.min(3, YK.zenWin || 0) * YZ.zen.up) : 0);
 }
 // ===== 毎秒の処理（updateOutrage から）
 let yeT = 0;
@@ -15157,7 +15295,8 @@ function updateEmpire(dt) {
   }
   if (G.noAutoInc || MARTIAL.on || invBlock()) return;
   kansaiTick();
-  if (YK.kan === 2) {
+  zenTick(); // 全面抗争（sim/v4.js）
+  if (YK.kan === 2 && !YK.zen) {
     YT.reb = (YT.reb ?? lerp(YE.rebelT[0], YE.rebelT[1], RR())) - 1;
     if (YT.reb <= 0) {
       YT.reb = lerp(YE.rebelT[0], YE.rebelT[1], RR());
@@ -15229,11 +15368,12 @@ function bossTick(q, dt) {
 const SPEC_NM = { slam: '叩きつけ', quake: '地響き', fire: '火の海', rain: '爆撃', dash: '突進', warp: '闇討ち', summon: '集合', fan: '乱れ撃ち' };
 const TELE = []; // 予告の輪 { x, y, r, t（残り）, T, q, fn, col }
 function tele(q, x, y, r, T, dmg, fn) {
-  TELE.push({ x, y, r, t: T, T, q, dmg: dmg * YE.boss.dmg, fn });
+  TELE.push({ x, y, r, t: T, T, q, dmg: dmg * YE.boss.dmg, fn, c: q.castN || 0 });
 }
 function bossSpec(q, k) {
   const p = player,
     B = bossOf(q);
+  q.castN = (q.castN || 0) + 1; // 見切りは1回の技につき1度（updateTele）
   floatText(q.x, q.y - 40, `「${k === B.sp[0] ? B.spn : SPEC_NM[k]}」`, '#ff5252', 1);
   q.talk = 0;
   SND.alert();
@@ -15283,6 +15423,7 @@ function updateTele(dt) {
       continue;
     }
     T.t -= dt;
+    if (hyp(player.x - T.x, player.y - T.y) < T.r) T.was = 1; // いちど輪に入ったか
     if (T.t > 0) continue;
     TELE.splice(k, 1);
     SND.boomS(T.x, T.y, 0.7);
@@ -15290,8 +15431,9 @@ function updateTele(dt) {
     emit('spark', T.x, T.y, 14, { sp: 130, life: 0.5, size: 1.8, h: 8, vh: 70, color: '#ffab40' });
     emit('debris', T.x, T.y, 6, { sp: 110, life: 0.8, size: 2, color: '#555' });
     if (hyp(player.x - T.x, player.y - T.y) < T.r + 3) hurtPlayer(T.dmg, { x: T.q.x, y: T.q.y, kind: 'melee', vdmg: T.dmg * 1.2, fac: T.q.fac, q: T.q });
-    else if (!OF.dead && hyp(player.x - T.x, player.y - T.y) < T.r + YZ.counter.rng) {
-      // 見切り：予告の輪を避け切った。少しのあいだ組長への次の一撃が大きくなる＋下っ端の士気アップ
+    else if (T.was && !OF.dead && T.q.cntC !== T.c && hyp(player.x - T.x, player.y - T.y) < T.r + YZ.counter.rng) {
+      T.q.cntC = T.c;
+      // 見切り：輪の中から、当たる前に逃げ切った。少しのあいだ組長への次の一撃が大きくなる＋下っ端の士気アップ
       OF.counterWin = { q: T.q, t: YZ.counter.win };
       floatText(player.x, player.y - 46, '⚡ 見切り！ 次の一撃が効く', '#80d8ff');
       SND.chime();
@@ -15732,14 +15874,15 @@ function finishIncident(inc) {
   if (inc.arrT != null && inc.arrT < 45) DUTY.quickInc = (DUTY.quickInc || 0) + 1; // ミッション：45秒以内に着いて解決
   if (DUTY.civDown === inc.civ0) DUTY.cleanInc = (DUTY.cleanInc || 0) + 1; // ミッション：市民の被害0で解決
   if (DUTY.sheets === inc.sh0) DUTY.noSheetInc = (DUTY.noSheetInc || 0) + 1; // ミッション：手配なしで解決
-  addScore(cheatPts(T.score, ch));
+  const prize = Math.round(cheatPts(T.score, ch) * (inc.kind && crewHasTrait('eye') ? YZ.eyeWin : 1)); // 目利きの組員
+  addScore(prize);
   DUTY.incDone++;
   HAP.play('solve');
   for (const v of vehicles) if (v.inc === inc || v.allyCar === inc) v.retire = true;
   if (inc.kind) crewWin(inc); // 組員の経験（sim/empire.js）
   const bw = brawlWin(inc); // 拠点を奪う・守る（sim/outrage.js）
   const secT = T_`${DIST[di].n}の治安 +${Math.round(DSEC[di] - b0)}%→${Math.round(DSEC[di])}%・周りの地区も回復${ch ? '・チート／ヘリ使用のため半分' : ''}`;
-  let msg = `💴 +${yen(cheatPts(T.score, ch))}${bw ? '　' + bw : `　${inc.dist}の${inc.n}を片付けた`}`;
+  let msg = `💴 +${yen(prize)}${bw ? '　' + bw : `　${inc.dist}の${inc.n}を片付けた`}`;
   if (inc.kind === 'attack' || inc.kind === 'station' || inc.raid) DUTY.raidDone++;
   if (inc.raid) {
     const g = inc.raid;
@@ -15751,7 +15894,7 @@ function finishIncident(inc) {
       msg = T_`🏴 拠点を潰した！ ${FAC[g.fac].n}の拠点を潰した（${secT}・しばらく沈黙）`;
     }
     showBanner('拠点を潰した', FAC[g.fac].n, '#ffd54f');
-  } else if (!bw || inc.kind === 'def' || inc.kind === 'station') showBanner('💴 勝利！', `${inc.n}　+${yen(cheatPts(T.score, ch))}`, '#69f0ae');
+  } else if (!bw || inc.kind === 'def' || inc.kind === 'station') showBanner('💴 勝利！', `${inc.n}　+${yen(prize)}`, '#69f0ae');
   if (typeof addKillLog === 'function') addKillLog(inc.raid ? '拠点潰し' : '勝利', T_`${inc.dist}・${inc.n}`, 'solve');
   showMsg(msg, 3);
   hlSnap(
@@ -17438,6 +17581,10 @@ function driveInit(v, i, j, d) {
 }
 // 交差点での次の向き：逃げる車は自分から遠い方、借金まみれの車はほぼまっすぐ
 function driveNext(v, i, j, d) {
+  if (v.ftruck) {
+    const all = [0, 1, 2, 3].filter(e => hasRoad(i, j, e));
+    if (all.length) return ftNext(v, i, j, all); // 消防車（sim/ruin_fx.js）
+  }
   if (v.inv) {
     // 工作員の黒SUV（sim/invasion.js）：皇居へ近づく道
     const all = [0, 1, 2, 3].filter(e => hasRoad(i, j, e));
@@ -17586,7 +17733,7 @@ const JOBS = {
   yojin: { ic: '🛡', n: '用心棒', d: '近くの店へ行き、襲ってくる連中を追い払う' },
   saiken: { ic: '💸', n: '債権回収', d: '借り手を3軒回って取り立てる。相手の出方はさまざま' },
   miwari: { ic: '🏮', n: 'シマの見回り', d: '時間内にシマの5か所を回る。治安も上がる' },
-  escort: { ic: '🚐', n: '金庫の護送', d: '拠点の金庫の金を本部まで運ぶ。金が多いほど襲われやすい（金庫タブから受ける）' }
+  escort: { ic: '🚐', n: '金庫の護送', d: '拠点の金庫の金を本部まで運ぶ。金が多いほど襲われやすい（その拠点の「金庫」タブから受ける）' }
 };
 function jobPay(k) {
   const r = YK.rank + 1;
@@ -17663,6 +17810,7 @@ function escortStart(b) {
     return false;
   }
   YK.vault[b.id] = 0;
+  YK.esc = { id: b.id, amt };
   ykSave();
   JOB = { k: 'escort', st: 'go', t: YZ.vault.t, i: 0, pts: [{ x: HOME.x, y: HOME.y }], pay: 0, got: 0, amt, from: b.id, amb: 0, ambT: 25 + RR() * 30 };
   JOB.x = HOME.x;
@@ -17673,11 +17821,38 @@ function escortStart(b) {
   showBanner('🚐 金庫の護送', `${baseName(b)}の金庫 ${yen(amt)}を本部まで運べ（襲撃に注意）`, YK.col);
   return true;
 }
+// 護送の決着：ok なら全額＋手間賃、だめなら半分。どの終わり方（時間切れ・襲撃・引き上げ・病院・途中で閉じた）でもここを通る
+function escSettle(ok, quiet) {
+  const E = YK.esc;
+  if (!E) return 0;
+  YK.esc = null;
+  const v = Math.round(E.amt * (ok ? 1 + YZ.vault.bonus : 1 - YZ.vault.lose));
+  if (G.started && !quiet) addScore(v);
+  else YK.cash += v;
+  ykSave();
+  if (!ok && !quiet) showMsg(`🚐 護送は失敗。${yen(v)}だけ持ち帰った`, 2.8);
+  return v;
+}
+// シノギの乱闘から離れすぎた：45秒戻らなければ失敗
+const JOB_FAR = { r: 700, t: 45 };
+function jobFar(dt) {
+  const J = JOB,
+    i = J.inc;
+  if (!i || i.done) return;
+  if (hyp(player.x - i.x, player.y - i.y) < JOB_FAR.r) {
+    J.far = 0;
+    return;
+  }
+  const a = J.far || 0;
+  J.far = a + dt;
+  if (!a) showMsg(`${JOBS[J.k].ic} 現場から離れすぎだ！ ${JOB_FAR.t}秒以内に戻れ`, 2.6);
+  if (J.far >= JOB_FAR.t) brawlOver(i); // inc.fail になり、それぞれの失敗の処理へ
+}
 function jobHint() {
   const J = JOB;
   if (!J) return '';
   if (J.k === 'yojin') return J.st === 'go' ? `店へ急げ（あと${Math.ceil(J.t)}秒）` : J.st === 'wait' ? `もうすぐ来る…（${Math.ceil(J.w)}秒）` : '店を守れ！ 全員倒せ';
-  if (J.k === 'escort') return `金庫の金 ${yen(J.amt)}を本部まで運べ（あと${Math.ceil(J.t)}秒）`;
+  if (J.k === 'escort') return J.st === 'fight' ? '襲撃だ！ 全員倒せ' : `金庫の金 ${yen(J.amt)}を本部まで運べ（あと${Math.ceil(J.t)}秒）`;
   if (J.k === 'saiken') return `借り手${J.i + 1}/${J.pts.length}：徒歩で近づいてアクション（あと${Math.ceil(J.t)}秒）`;
   return `見回り${J.i + 1}/${J.pts.length}：光の柱の所を通る（あと${Math.ceil(J.t)}秒）`;
 }
@@ -17711,10 +17886,11 @@ function updateJob(dt) {
   if (!J || OF.dead) return;
   const d = hyp(player.x - J.x, player.y - J.y);
   if (J.st !== 'fight') J.t -= dt;
+  else jobFar(dt);
   if (J.t <= 0 && J.st !== 'fight') {
     if (J.k === 'escort') {
-      addScore(Math.round(J.amt * (1 - YZ.vault.lose)));
-      jobEnd(false, `時間切れ…金の一部を持ち帰った（${yen(Math.round(J.amt * (1 - YZ.vault.lose)))}）`);
+      const v = escSettle(false);
+      jobEnd(false, `時間切れ…金の一部を持ち帰った（${yen(v)}）`);
     } else if (J.k === 'yojin' && J.st === 'go') jobEnd(false, '間に合わず、店が荒らされた…');
     else jobEnd(J.got > 0 && J.k !== 'yojin', J.got > 0 ? `時間切れ。稼ぎは${yen(J.got)}` : '時間切れ…');
     return;
@@ -17723,8 +17899,8 @@ function updateJob(dt) {
     if (J.st === 'fight') {
       if (J.inc && J.inc.done) {
         if (J.inc.fail) {
-          addScore(Math.round(J.amt * (1 - YZ.vault.lose)));
-          jobEnd(false, `襲撃で金の一部を失った…（${yen(Math.round(J.amt * (1 - YZ.vault.lose)))}は持ち帰った）`);
+          const v = escSettle(false);
+          jobEnd(false, `襲撃で金の一部を失った…（${yen(v)}は持ち帰った）`);
         } else {
           J.st = 'go';
           J.ambT = 30 + RR() * 30;
@@ -17734,15 +17910,14 @@ function updateJob(dt) {
       return;
     }
     if (d < 90) {
-      const gain = Math.round(J.amt * (1 + YZ.vault.bonus));
-      addScore(gain);
+      const gain = escSettle(true);
       jobEnd(true, `無事に届けた。護送の手間賃込み +${yen(gain)}`);
       return;
     }
     J.ambT -= dt;
     if (J.ambT <= 0) {
       J.ambT = 30 + RR() * 30;
-      const p = lerp(YZ.vault.ambush[0], YZ.vault.ambush[1], clamp(J.amt / 50000, 0, 1));
+      const p = lerp(YZ.vault.ambush[0], YZ.vault.ambush[1], clamp(J.amt / 50000, 0, 1)) * (crewHasTrait('drv') ? YZ.drv.amb : 1);
       if (J.amb < 2 && RR() < p) {
         const f = pickRivals(player.x, player.y, 1, [])[0] || 'tokuryu';
         J.inc = jobFight(f, player.x, player.y, 4 + YK.rank * 2, YK.rank > 0);
@@ -17895,6 +18070,7 @@ function bdmgTop(o) {
   return o.site && o.site.k === 'kb' ? 24 : HG(o.h || 0);
 }
 function bdmgHit(o, x, y, h, w, k = 1) {
+  if (o && fbBlast(o, x, y, h, w, k)) return null; // 炎上・倒壊する建物は sim/ruin.js
   const pw = (BAL.bdmg.pw[w] || 0) * k;
   if (!o || !o.isB || pw <= 0) return null;
   const H = bdmgTop(o);
@@ -17961,6 +18137,7 @@ function bdmgBlast(x, y, R, w) {
 }
 // シノギの始め：元に戻す
 function bdmgReset() {
+  ruinReset();
   BDMG.list.length = 0;
   for (const o of BDMG.sites) {
     o.dmgPt = 0;
@@ -18000,6 +18177,1035 @@ function updateBdmg(dt) {
         h: b.h,
         jit: b.r * 0.5
       });
+  }
+}
+
+// 建物の炎上と倒壊（『東京119』の sim/fire119.js から移植。消火・119番は持ってこない）
+//   ロケラン・主砲・ミサイル・トマホークなどが当たる → 壁に穴があき、まわりから出火 → 燃え広がる → 強度 f.str が0で全壊
+//   建物の外周を「区画×階」に分け、区画ごとに 火の強さ q・燃え残り fu・焦げ c を持つ。f.st 0 無傷・1 損傷・2 一部崩落・3 半壊・4 全壊
+//   拠点・店（o.site）は窓口や乗っ取りに使うので半壊まで。警察署は全壊する。自分の本部は壊れない。次の出陣で元に戻る（ruinReset）
+//   壊れた拠点の効果・修理・消防車は sim/ruin_fx.js
+const FCFG = {
+  cellH: 30, cellW: 27, grow: 0.12, up: 0.085, side: 0.034, down: 0.01,
+  fuel: 105, // 1区画が燃え尽きるまでの秒
+  char: 13, dry: 0.018,
+  burnDown: 75, // 全体が燃え続けて全壊するまでの秒
+  jump: 0.006, jumpR: 46, // となりへの延焼（毎秒）・届く距離
+  maxB: 3, // 1つの出火で燃える建物の上限
+  maxLit: 8, // 同時に燃える建物の上限（重さのため）
+  maxFb: 40, // 作り直した建物の上限
+  stage: [75, 50, 25, 0],
+  flash: 0.5,
+  blast: { rocket: 34, vrocket: 34, shell: 52, hydra70: 24, jagm: 60, rcannon: 60, tomahawk: 200, slcm: 200, jdam: 200, ale: 34 },
+  fall: { r: 70, dmg: 160 } // 倒壊の下敷き：範囲・ダメージ
+};
+const DMG_LV = ['無傷', '損傷', '一部崩落', '半壊', '全壊'];
+const FBS = [];
+const FIRE = { wind: { a: 0.6, s: 0.5 }, tick: 0 };
+const fHash = (a, b) => {
+  const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
+  return v - Math.floor(v);
+};
+const fbLit = () => FBS.reduce((n, f) => n + (f.lit ? 1 : 0), 0);
+function fbOK(o) {
+  if (o && o.lmf) return true; // 名所（sim/ruin_lm.js）
+  if (!o || !o.isB || o.fbGone || o.stable || o.hideG) return false;
+  if (o.site) return o.site.k !== 'home' && o.site.k !== 'robo' && o.site.k !== 'boso';
+  if (o.lm || o.baseH || o.rbTower) return false;
+  const b = blockAt(o.cx, o.cy);
+  return !!b && b.type === 'build' && !b.yasukuni && !b.res && !b.lm && b.blds.includes(o);
+}
+// 壊れた建物が上限まで増えたら、いちばん遠い所（見えない距離）の、火の消えた1棟を元に戻して場所を空ける
+function fbRoom() {
+  const L = FBS.filter(f => f.blast || f.lit || f.st);
+  if (L.length < FCFG.maxFb) return true;
+  let best = null,
+    bd = 1500;
+  for (const f of L) {
+    const d = hyp(f.o.cx - player.x, f.o.cy - player.y);
+    if (f.lit || f.ft || f.o.site || d < bd) continue;
+    bd = d;
+    best = f;
+  }
+  if (!best) return false;
+  fbClear(best);
+  fbMesh(best);
+  return true;
+}
+function fbOf(o) {
+  if (o.fb) return o.fb.blast || o.fb.st || fbRoom() ? o.fb : null;
+  if (o.lmf) return lmFire(o.lmf);
+  if (!fbOK(o) || !fbRoom()) return null;
+  return fbMake(o, blockAt(o.cx, o.cy), bdmgTop(o));
+}
+function fbMake(o, b, H, nf0) {
+  const W0 = o.x1 - o.x0,
+    D0 = o.y1 - o.y0,
+    nx = clamp(Math.round(W0 / FCFG.cellW), 1, 6),
+    nz = clamp(Math.round(D0 / FCFG.cellW), 1, 6),
+    nr = 2 * (nx + nz),
+    nf = nf0 || clamp(Math.round(H / FCFG.cellH), 1, 14),
+    n = nr * nf;
+  const f = {
+    o,
+    b,
+    H,
+    nx,
+    nz,
+    nr,
+    nf,
+    n,
+    ch: H / nf,
+    q: new Float32Array(n),
+    fu: new Float32Array(n).fill(1),
+    c: new Float32Array(n),
+    w: new Float32Array(n),
+    str: 100,
+    st: 0,
+    sink: 1,
+    lit: 0,
+    burn: 0,
+    lv: 0,
+    flash: 0,
+    flashed: false,
+    blast: 0,
+    seed: (o.x0 * 0.0137 + o.y0 * 0.0071) % 50,
+    ups: o.lmf || o.site ? [] : b.blds.filter(q => q !== o && q.baseH && q.cx > o.x0 && q.cx < o.x1 && q.cy > o.y0 && q.cy < o.y1),
+    puffs: [],
+    nb: null,
+    grp: null, // 同じ出火の仲間 { n }
+    sz: clamp(Math.sqrt((W0 * D0 * H) / (75 * 75 * 130)), 0.45, 2.6)
+  };
+  // 区画の位置（面の法線つき）
+  f.P = [];
+  for (let r = 0; r < nr; r++) {
+    let x,
+      y,
+      ax = 0,
+      ay = 0,
+      hw,
+      i,
+      j;
+    if (r < nx) [x, y, ax, ay, hw, i, j] = [o.x0 + ((r + 0.5) / nx) * W0, o.y0, 0, -1, W0 / nx / 2, r, 0];
+    else if (r < nx + nz) {
+      const u = r - nx;
+      [x, y, ax, ay, hw, i, j] = [o.x1, o.y0 + ((u + 0.5) / nz) * D0, 1, 0, D0 / nz / 2, nx - 1, u];
+    } else if (r < 2 * nx + nz) {
+      const u = r - nx - nz;
+      [x, y, ax, ay, hw, i, j] = [o.x1 - ((u + 0.5) / nx) * W0, o.y1, 0, 1, W0 / nx / 2, nx - 1 - u, nz - 1];
+    } else {
+      const u = r - 2 * nx - nz;
+      [x, y, ax, ay, hw, i, j] = [o.x0, o.y1 - ((u + 0.5) / nz) * D0, -1, 0, D0 / nz / 2, 0, nz - 1 - u];
+    }
+    f.P.push({ x, y, ax, ay, hw, i, j });
+  }
+  // 区画ごとの位置（名所は高さで太さが変わる）
+  f.PK = [];
+  for (let i = 0; i < n; i++) f.PK.push(f.P[i % nr]);
+  o.fb = f;
+  FBS.push(f);
+  if (!o.lmf) fbHide3D(f);
+  return f;
+}
+function fbCol(f, i, j) {
+  if (f.st < 2) return 1;
+  if (f.lm) return f.lm.top(f) / f.H;
+  const h = fHash(f.seed + i * 3.1, j * 7.3 + 1),
+    inn = i > 0 && j > 0 && i < f.nx - 1 && j < f.nz - 1;
+  if (f.st === 2) return inn ? 0.5 + 0.35 * h : h < 0.35 ? 0.55 + h * 0.5 : 0.82 + 0.18 * h;
+  if (f.st === 3) return inn ? 0.16 + 0.2 * h : 0.22 + 0.42 * h;
+  return 0.04;
+}
+function fbTop(f) {
+  if (f.lm) return f.st >= 4 ? 0 : f.lm.top(f);
+  return f.st < 2 ? f.H : f.st === 2 ? f.H * 0.88 : f.st === 3 ? f.H * 0.45 : 0;
+}
+const fbRowOn = (f, r, k) => f.st < 2 || (k + 0.6) * f.ch <= f.H * fbCol(f, f.P[r].i, f.P[r].j);
+function fbIgnite(f, r, k, v = 0.16) {
+  if (f.st >= 4) return;
+  const i = k * f.nr + r;
+  if (f.fu[i] > 0.1 && f.q[i] < v && f.w[i] < 0.6) {
+    f.q[i] = v;
+    f.lit = Math.max(1, f.lit);
+  }
+}
+function fbNear(f) {
+  if (f.nb) return f.nb;
+  f.nb = [];
+  const o = f.o,
+    ss = [];
+  solidsNear(o.cx, o.cy, Math.max(o.x1 - o.x0, o.y1 - o.y0) / 2 + FCFG.jumpR + 10, ss);
+  for (const q of ss.slice()) {
+    if (q === o || q.lmf || !fbOK(q)) continue;
+    const gx = Math.max(q.x0 - o.x1, o.x0 - q.x1, 0),
+      gy = Math.max(q.y0 - o.y1, o.y0 - q.y1, 0),
+      g = hyp(gx, gy);
+    if (g < FCFG.jumpR) f.nb.push({ o: q, g, a: Math.atan2(q.cy - o.cy, q.cx - o.cx) });
+  }
+  return f.nb;
+}
+function fbTick(f, dt) {
+  const { nr, nf, q, fu, c, w, n } = f;
+  let lit = 0,
+    sum = 0;
+  if (f.st < 4)
+    for (let k = 0; k < nf; k++)
+      for (let r = 0; r < nr; r++) {
+        const i = k * nr + r;
+        w[i] = Math.max(0, w[i] - FCFG.dry * dt);
+        let v = q[i];
+        if (v <= 0) continue;
+        if (!fbRowOn(f, r, k)) {
+          q[i] = 0;
+          continue;
+        }
+        if (fu[i] > 0) v += v * (1.05 - v) * FCFG.grow * 2 * dt * (1 - w[i]) * (G.weather === 'rain' ? 0.65 : 1);
+        else v -= 0.12 * dt;
+        if (w[i] > 0.55) v -= 0.05 * dt;
+        fu[i] -= (v * dt) / FCFG.fuel;
+        c[i] = Math.min(1, c[i] + (v * dt) / FCFG.char);
+        if (v < 0.035) v = 0;
+        q[i] = v;
+        if (v > 0) {
+          lit++;
+          sum += v;
+        }
+        if (v > 0.3) {
+          const sp = v * dt,
+            ig = (rr, kk, p) => {
+              const j = kk * nr + ((rr + nr) % nr);
+              if (q[j] <= 0 && RR() < p * sp * (1 - w[j])) fbIgnite(f, (rr + nr) % nr, kk);
+            };
+          if (k + 1 < nf) ig(r, k + 1, FCFG.up * 1.6);
+          ig(r + 1, k, FCFG.side * 1.6);
+          ig(r - 1, k, FCFG.side * 1.6);
+          if (k > 0) ig(r, k - 1, FCFG.down * 1.6);
+          if (RR() < sp * 0.004) ig((RR() * nr) | 0, k, 99); // 中を通って別の面へ
+        }
+      }
+  f.lit = lit;
+  f.burn = sum / n;
+  const u = lit / n;
+  f.peak = Math.max(f.peak || 0, u);
+  f.flash = Math.max(0, f.flash - dt);
+  if (!f.flashed && u > FCFG.flash && f.burn > 0.3) fbFlash(f);
+  f.lv = !lit ? 0 : f.flash > 0 ? 4 : u > 0.35 ? 3 : u > 0.06 || lit > 3 ? 2 : 1;
+  if (!lit) return;
+  fbHurt(f, (f.burn * 100 * dt) / FCFG.burnDown, false);
+  // となりへの延焼（風下ほど燃え移りやすい）
+  if (f.grp && f.grp.n < FCFG.maxB && u > 0.3 && fbLit() < FCFG.maxLit)
+    for (const e of fbNear(f)) {
+      if (e.o.fbGone || (e.o.fb && (e.o.fb.lit || e.o.fb.w[0] > 0.6))) continue;
+      const wk = 1 + 1.7 * FIRE.wind.s * Math.cos(angDiff(FIRE.wind.a, e.a));
+      if (RR() < FCFG.jump * dt * (f.burn + 0.3) * Math.max(0.15, wk) * (1.2 - e.g / FCFG.jumpR)) fbJump(f, e.o);
+    }
+}
+function fbJump(f, o) {
+  const g = fbOf(o);
+  if (!g || g.st >= 4) return;
+  let r0 = 0,
+    bs = 1e9;
+  g.P.forEach((p, r) => {
+    const d = hyp(p.x + p.ax * 8 - f.o.cx, p.y + p.ay * 8 - f.o.cy);
+    if (d < bs) {
+      bs = d;
+      r0 = r;
+    }
+  });
+  fbIgnite(g, r0, Math.min(g.nf - 1, (RR() * 3) | 0), 0.3);
+  if (!g.grp) {
+    g.grp = f.grp;
+    f.grp.n++;
+  }
+  g.lit = Math.max(1, g.lit);
+  floatText(o.cx, o.cy, '🔥 となりの建物に延焼！', '#ff8a50', true);
+}
+function fbFlash(f) {
+  f.flashed = true;
+  f.flash = 14;
+  for (let i = 0; i < f.n; i++) if (f.q[i] > 0) f.q[i] = Math.min(1, f.q[i] + 0.35);
+  for (let r = 0; r < f.nr; r++)
+    for (let k = 0; k < f.nf; k++) {
+      if (f.q[k * f.nr + r] <= 0) continue;
+      const p = f.PK[k * f.nr + r];
+      fireJet(p.x, p.y, (k + 0.5) * f.ch, p.ax * 120, p.ay * 120, 30, 13);
+      if (RR() < 0.5) emit('glass', p.x + p.ax * 3, p.y + p.ay * 3, 3, { sp: 70, vx: p.ax * 90, vy: p.ay * 90, life: 1.4, size: 1.6, h: (k + 0.5) * f.ch });
+    }
+  SND.boomS(f.o.cx, f.o.cy, 0.9);
+  SND.glass(f.o.cx, f.o.cy);
+  G.shake = Math.max(G.shake, 8);
+  const d = rectDist(player.x, player.y, f.o);
+  if (d < 75) ruinHurt(26 * (1 - d / 110), f.o);
+}
+function fbHurt(f, v, blast) {
+  if (f.st >= 4) return;
+  f.str = Math.max(0, f.str - v / (blast ? f.sz : 1));
+  const S = FCFG.stage;
+  let st = f.str <= S[3] ? 4 : f.str <= S[2] ? 3 : f.str <= S[1] ? 2 : f.str <= S[0] ? 1 : 0;
+  if (st === 4 && f.o.site && f.o.site.k !== 'st') st = 3; // 拠点・店は半壊まで（警察署は全壊する）
+  if (st > f.st) fbStage(f, st, blast);
+}
+function fbStage(f, st, blast) {
+  const old = f.st;
+  f.st = st;
+  f.an = 0;
+  const o = f.o,
+    big = st === 4;
+  if (st >= 2) {
+    const N = big ? 34 : 16,
+      hh = f.H * (st === 2 ? 0.85 : 0.5);
+    for (let i = 0; i < N; i++) {
+      const p = f.P[(RR() * f.nr) | 0];
+      const s = [RR() * f.H, hh * (0.6 + RR() * 0.6)][big ? 0 : 1];
+      emit('chunk', p.x + p.ax * 4, p.y + p.ay * 4, 1, { sp: 50, vx: p.ax * 45, vy: p.ay * 45, life: 4, size: 5 + RR() * 5, h: s, vh: 30, color: pick(['#8d8a85', '#6a665f', '#4a4642', o.wall3]) });
+    }
+    fireDust(f, big ? 46 : 18, big);
+    G.shake = Math.max(G.shake, big ? 20 : 9);
+    SND.boom(o.cx, o.cy);
+    
+    floatText(o.cx, o.cy, '🏚 ' + DMG_LV[st] + '！', '#ffab91', true);
+  } else SND.glass(o.cx, o.cy);
+  if (big) {
+    for (let i = 0; i < f.n; i++) f.q[i] = 0;
+    for (let i = BDMG.list.length - 1; i >= 0; i--) if (BDMG.list[i].o === o) BDMG.list.splice(i, 1);
+    f.lit = 0;
+    f.burn = 0;
+    f.lv = 0;
+    f.sink = 1;
+    f.sinkT = 0;
+    o.fbGone = true;
+    const gone = f.lm ? f.lm.sol : [o, ...f.ups];
+    f.goneS = f.b.solids.filter(s => gone.includes(s));
+    f.b.solids = f.b.solids.filter(s => !gone.includes(s));
+    // 倒れた衝撃：近くの建物も傷む
+    for (const e of fbNear(f)) if (!e.o.fbGone && blast) {
+      const g = fbOf(e.o);
+      if (g) fbHurt(g, 14, true);
+    };
+    const d = rectDist(player.x, player.y, o);
+    if (d < 70) ruinHurt(34 * (1 - d / 100), o);
+    ruinFall(f);
+  }
+  fbMesh(f);
+  ruinSite(f, st, old);
+}
+// 倒壊の下敷き：まわりの人にダメージ（敵・堅気・警官とも。自分のせいなので、倒した分は自分の手柄と手配度に入る）
+function ruinFall(f) {
+  const o = f.o,
+    R = FCFG.fall.r;
+  for (const q of peds.slice()) {
+    if (q.gone || q.state === 'down' || q.state === 'cuffed' || noHitAlly(q)) continue;
+    const d = rectDist(q.x, q.y, o);
+    if (d < R) hurtH(q, FCFG.fall.dmg * (1 - d / (R * 1.4)), { by: 'player', w: f.byW || 'rocket', x: o.cx, y: o.cy });
+  }
+  DUTY.ruin = (DUTY.ruin || 0) + 1;
+  addSheet(1, '建物の倒壊');
+  hlSnap('ruin', T_`🏚 ${distAt(o.cx, o.cy).n}のビルが倒壊`, 6, 0.6);
+}
+function ruinHurt(v, o) {
+  hurtPlayer(v, { x: o.cx, y: o.cy, w: 'fire' });
+}
+// 爆発が建物に当たった：強度を大きく減らし、穴のまわりから出火する。k＝強さ（爆心から遠いほど小さい）
+function fbBlast(o, x, y, h, w, k = 1) {
+  if (!FCFG.blast[w] || !fbOK(o)) return false;
+  const f = fbOf(o);
+  return f ? fbBlastF(f, x, y, h, w, k) : false;
+}
+// 鉄骨の塔・専用の形の名所：当たりが伝わらなかった時に近くを見る
+function lmNear(s) {
+  const f = lmHit(s.x, s.y, s.h);
+  if (f) fbBlastF(f, s.x, s.y, s.h, s.w);
+  return !!f;
+}
+function fbBlastF(f, x, y, h, w, m = 1) {
+  const pw = (FCFG.blast[w] || 0) * m,
+    o = f.o;
+  if (!pw) return false;
+  if (f.st >= 4) return true;
+  f.byW = w;
+  f.blast++;
+  const hot = f.lit || fbLit() < FCFG.maxLit;
+  if (!f.grp) f.grp = { n: 1 };
+  for (let r = 0; r < f.nr; r++)
+    for (let k = 0; k < f.nf; k++) {
+      const i = k * f.nr + r,
+        p = f.PK[i],
+        d = Math.hypot(p.x - x, p.y - y, (k + 0.5) * f.ch - h);
+      if (d < 26 + pw * 0.4) f.c[i] = Math.max(f.c[i], 0.85);
+      if (hot && d < 40 + pw * 0.6) fbIgnite(f, r, k, 0.35 + 0.4 * fHash(i, f.blast));
+    }
+  for (let i = 0; i < 9; i++) emit('chunk', x, y, 1, { sp: 120, life: 3, size: 4, h, vh: 90, color: pick(['#8d8a85', '#5a5650', o.wall3]) });
+  fbHurt(f, pw, true);
+  if (f.st < 4) fbMesh(f);
+  return true;
+}
+function fireDust(f, n, big) {
+  const o = f.o;
+  for (let i = 0; i < n; i++) {
+    const p = f.P[(RR() * f.nr) | 0];
+    emit('tsmoke', p.x, p.y, 1, { sp: big ? 60 : 26, vx: p.ax * (big ? 90 : 40), vy: p.ay * (big ? 90 : 40), life: big ? 5 : 3.2, size: big ? 24 : 13, color: pick(['#b5aea3', '#989188', '#c8c1b4']), h: RR() * f.H * (big ? 0.5 : 0.8), vh: 8, g: -2, jit: 18 });
+  }
+}
+// 噴き出す炎（爆発的燃焼）
+const JETS = [];
+function fireJet(x, y, h, vx, vy, vh, s) {
+  if (JETS.length < 160) JETS.push({ x, y, h, vx: vx * (0.5 + RR()), vy: vy * (0.5 + RR()), vh: vh * (0.5 + RR()), s, t: 0, m: 0.5 + RR() * 0.5 });
+}
+let fireFxT = 0;
+function updateRuin(dt) {
+  if (!FBS.length) return;
+  FIRE.tick += dt;
+  const p = player;
+  // 風：ゆっくり変わる
+  FIRE.wind.a += Math.sin(G.time * 0.07) * 0.02 * dt;
+  while (FIRE.tick >= 0.1) {
+    FIRE.tick -= 0.1;
+    for (const f of FBS) if (f.lit || f.w[0] > 0) fbTick(f, hyp(f.o.cx - p.x, f.o.cy - p.y) > 1300 ? 0.045 : 0.1); // 遠くの火はゆっくり
+    // 熱
+    let heat = 0;
+    for (const f of FBS) {
+      if (!f.lit || rectDist(p.x, p.y, f.o) > 34) continue;
+      for (let r = 0; r < f.nr; r++) {
+        const c = f.PK[r],
+          d = hyp(c.x - p.x, c.y - p.y);
+        if (d < 34) heat = Math.max(heat, (f.q[r] + (f.nf > 1 ? f.q[f.nr + r] * 0.4 : 0)) * (1 - d / 40));
+      }
+    }
+    // 通行人は燃えている建物から逃げる
+    for (const f of FBS)
+      if (f.lit && hyp(f.o.cx - p.x, f.o.cy - p.y) < 700)
+        for (const q of peds) if (!q.gone && rectDist(q.x, q.y, f.o) < 60) q.panic = Math.max(q.panic || 0, 1.5);
+    if (heat > 0.05 && p.spec.draw === 'foot') {
+      ruinHurt(heat * 4, { cx: p.x, cy: p.y });
+      if (G.time - (FIRE.hotT || -9) > 5) {
+        FIRE.hotT = G.time;
+        showMsg('🥵 熱い！ 炎から離れろ', 1.6);
+      }
+    }
+  }
+  for (const f of FBS)
+    if (f.lm && f.st > 0 && f.st < 4 && f.an < 1) {
+      // 名所が折れる・傾く動き
+      const a0 = f.an;
+      f.an = Math.min(1, f.an + dt / 1.7);
+      if (((a0 * 18) | 0) !== ((f.an * 18) | 0) || f.an === 1) fbMesh(f);
+    }
+  for (const f of FBS)
+    if (f.st === 4 && f.sink > 0) {
+      f.sinkT += dt;
+      const s = Math.max(0, 1 - Math.pow(f.sinkT / 2.1, 1.7));
+      if (f.sink - s > 0.035 || s === 0) {
+        f.sink = s;
+        fbMesh(f);
+        fireDust(f, 5, true);
+        G.shake = Math.max(G.shake, 7 * s);
+      }
+    }
+  for (let i = JETS.length - 1; i >= 0; i--) {
+    const j = JETS[i];
+    j.t += dt;
+    j.x += j.vx * dt;
+    j.y += j.vy * dt;
+    j.h += j.vh * dt;
+    j.vx *= 1 - 1.6 * dt;
+    j.vy *= 1 - 1.6 * dt;
+    if (j.t > j.m) JETS.splice(i, 1);
+  }
+  // 火の粉
+  fireFxT -= dt;
+  if (fireFxT <= 0) {
+    fireFxT = 0.08;
+    const wx = Math.cos(FIRE.wind.a) * FIRE.wind.s * 60,
+      wy = Math.sin(FIRE.wind.a) * FIRE.wind.s * 60;
+    for (const f of FBS) {
+      if (!f.lit || hyp(f.o.cx - p.x, f.o.cy - p.y) > 1000) continue;
+      const m = Math.min(3, 1 + ((f.burn * 4) | 0));
+      for (let t = 0; t < m; t++) {
+        const r = (RR() * f.nr) | 0,
+          k = (RR() * f.nf) | 0,
+          v = f.q[k * f.nr + r];
+        if (v < 0.25) continue;
+        const c = f.PK[k * f.nr + r];
+        emit('ember', c.x + c.ax * 5, c.y + c.ay * 5, 1, { sp: 16, vx: wx + c.ax * 14, vy: wy + c.ay * 14, life: 2.6, size: 1.2, h: (k + 0.6) * f.ch, vh: 30 });
+      }
+      // 延焼の前兆の見た目：火が大きくなると、風下へ濃い煙が流れ出す
+      if (f.burn > 0.28 && RR() < 0.6) emit('tsmoke', f.o.cx + Math.cos(FIRE.wind.a) * 26, f.o.cy + Math.sin(FIRE.wind.a) * 26, 1, { sp: 10, vx: wx * 0.8, vy: wy * 0.8, life: 2.6, size: 11, color: '#5d5850', h: f.H * 0.45, vh: 10, g: -3, jit: 16 });
+    }
+  }
+}
+// 1棟を元に戻す
+function fbClear(f) {
+  if (f.o.fbGone) {
+    f.o.fbGone = false;
+    f.b.solids.push(...(f.goneS || []));
+    f.goneS = null;
+  }
+  f.q.fill(0);
+  f.w.fill(0);
+  f.c.fill(0);
+  if (f.fu0) f.fu.set(f.fu0);
+  else f.fu.fill(1);
+  Object.assign(f, { str: 100, st: 0, sink: 1, lit: 0, burn: 0, lv: 0, flash: 0, flashed: false, blast: 0, grp: null, peak: 0, puffs: [], litT: 0, ft: null, ftN: 0 });
+}
+function ruinReset() {
+  for (const f of FBS) {
+    const was = f.blast || f.st || f.c.some(v => v > 0);
+    fbClear(f);
+    if (was) fbMesh(f);
+  }
+  JETS.length = 0;
+  FIRE.wind = { a: RR() * 6.28, s: 0.3 + RR() * 0.7 };
+  dmgShow();
+}
+
+// 名所の炎上と、名所ごとの壊れ方
+//   名所の3Dは元の形を作ってから、頂点を動かして「折れる・傾く・つぶれる」を作る（def）。段階が変わると an 0→1 で動く
+//   lat：鉄骨の塔（壁がないので、すすは描かない）／row：出火する段／max：これより高い所は燃えない（放水が届く高さ）
+const lmSm = u => u * u * (3 - 2 * u);
+const LMV = [0, 0, 0];
+// hb より上を、向き d へ ang だけ折る（w：折れ目までの半幅）
+function lmFold(x, y, z, cx, cz, hb, d, ang, w) {
+  if (y <= hb) return;
+  const dx = Math.cos(d),
+    dz = Math.sin(d),
+    a = (x - cx) * dx + (z - cz) * dz - w,
+    b = -(x - cx) * dz + (z - cz) * dx,
+    c = y - hb,
+    a2 = a * Math.cos(ang) + c * Math.sin(ang) + w,
+    c2 = -a * Math.sin(ang) + c * Math.cos(ang);
+  LMV[0] = cx + dx * a2 - dz * b;
+  LMV[1] = Math.max(1.5, hb + c2);
+  LMV[2] = cz + dz * a2 + dx * b;
+}
+const lmN = (x, z) => fHash(Math.floor(x / 13), Math.floor(z / 13));
+function lmCut(x, y, z, lim, amp, k) {
+  const L = lim + amp * (lmN(x, z) - 0.5);
+  if (y > L) LMV[1] = lerp(y, L, k);
+}
+const lmBox = (q, m = 6) => (x, z) => x > q.x0 - m && x < q.x1 + m && z > q.y0 - m && z < q.y1 + m;
+const lmTab = T => h => {
+  for (let i = 0; i < T.length - 1; i++) if (h <= T[i + 1][0]) return lerp(T[i][1], T[i + 1][1], (h - T[i][0]) / (T[i + 1][0] - T[i][0]));
+  return T[T.length - 1][1];
+};
+const LMF = {
+  ttower: {
+    n: '東京タワー',
+    lat: 1,
+    H: 640,
+    reg: b => ({ x0: b.cx - 104, y0: b.cy - 104, x1: b.cx + 104, y1: b.cy + 104 }),
+    hw: lmTab([[0, 104], [36, 86], [80, 71], [130, 58], [190, 47], [255, 39], [318, 33], [372, 31], [410, 28], [470, 20], [640, 11]]),
+    row: 6,
+    max: 430,
+    cut: 418,
+    def(f, b, x, y, z, k) {
+      const d = f.seed;
+      if (f.st === 2) lmFold(x, y, z, b.cx, b.cy, 418, d, 0.42 * k, 22);
+      else if (f.st === 3) lmFold(x, y, z, b.cx, b.cy, 418, d, 0.42 + 2.3 * k, 22);
+    }
+  },
+  skytree: {
+    n: '東京スカイツリー',
+    lat: 1,
+    H: 1100,
+    c: b => [b.lm.x, b.lm.y],
+    reg: b => ({ x0: b.lm.x - 84, y0: b.lm.y - 84, x1: b.lm.x + 84, y1: b.lm.y + 84 }),
+    hw: lmTab([[0, 84], [120, 74], [260, 64], [420, 56], [600, 48], [840, 40], [1100, 30]]),
+    row: 2,
+    max: 440,
+    cut: 760,
+    def(f, b, x, y, z, k) {
+      const d = f.seed,
+        L = b.lm;
+      if (f.st === 2) lmFold(x, y, z, L.x, L.y, 1000, d, 0.55 * k, 30);
+      else if (f.st === 3) lmFold(x, y, z, L.x, L.y, 760, d, 2.5 * k, 44);
+    }
+  },
+  tocho: {
+    n: '東京都庁',
+    m: 15,
+    H: 590,
+    reg: b => b.lm.main,
+    row: 3,
+    max: 430,
+    cut: 380,
+    def(f, b, x, y, z, k) {
+      const m = b.lm.main,
+        s = z > (m.y0 + m.y1) / 2;
+      // 双塔が片方ずつ崩れる
+      if (f.st === 2 && s) lmCut(x, y, z, 392, 60, k);
+      else if (f.st === 3) lmCut(x, y, z, s ? 330 : 372, 70, s ? 1 : k);
+    }
+  },
+  station: {
+    n: '東京駅',
+    H: 112,
+    reg: b => ({ x0: b.lm.x0, y0: b.lm.y0, x1: b.lm.x1, y1: b.lm.y1 }),
+    m: 14,
+    row: 1,
+    max: 999,
+    cut: 84,
+    def(f, b, x, y, z, k) {
+      const L = b.lm,
+        d0 = z < L.domes[0].y1 + 4,
+        d1 = z > L.domes[1].y0 - 4;
+      if (f.st === 2 && d0) lmCut(x, y, z, 88, 16, k);
+      else if (f.st === 3) lmCut(x, y, z, d0 ? 74 : 80, 26, d0 ? 1 : k);
+    }
+  },
+  dome: {
+    n: '東京ドーム',
+    H: 66,
+    c: b => [b.cx, b.cy],
+    reg: b => ({ x0: b.cx - 92, y0: b.cy - 92, x1: b.cx + 92, y1: b.cy + 92 }),
+    in: b => (x, z) => hyp(x - b.cx, z - b.cy) < 112,
+    pos(b, r, nr) {
+      // 角の丸い四角を45度回した外形
+      const t = ((r + 0.5) / nr) * 6.2832,
+        c = Math.cos(t),
+        s = Math.sin(t),
+        u = Math.sign(c) * Math.sqrt(Math.abs(c)) * 88,
+        v = Math.sign(s) * Math.sqrt(Math.abs(s)) * 88,
+        q = Math.SQRT1_2,
+        x = (u - v) * q,
+        y = (u + v) * q,
+        l = hyp(x, y);
+      return { x: b.cx + x, y: b.cy + y, ax: x / l, ay: y / l };
+    },
+    row: 1,
+    max: 999,
+    cut: 30,
+    def(f, b, x, y, z, k) {
+      // 膜屋根がしぼんで落ちくぼむ
+      const r = Math.min(1, hyp(x - b.cx, z - b.cy) / 90);
+      if (y < 27) return;
+      const g = f.st === 2 ? lerp(y, 26 + (y - 26) * 0.35, k) : f.st === 3 ? lerp(26 + (y - 26) * 0.35, 8 + 20 * r * r, k) : y;
+      LMV[1] = g;
+    }
+  },
+  sunshine: {
+    n: 'サンシャイン60',
+    H: 624,
+    reg: b => b.lm.t,
+    row: 3,
+    max: 430,
+    cut: 360,
+    def(f, b, x, y, z, k) {
+      if (f.st === 2) lmCut(x, y, z, 490, 80, k);
+      else if (f.st === 3) lmCut(x, y, z, 330, 110, k);
+    }
+  },
+  mori: {
+    n: '六本木ヒルズ森タワー',
+    m: 20,
+    H: 640,
+    reg: b => ({ x0: b.lm.x - 60, y0: b.lm.y - 60, x1: b.lm.x + 60, y1: b.lm.y + 60 }),
+    row: 3,
+    max: 430,
+    cut: 350,
+    def(f, b, x, y, z, k) {
+      if (f.st === 2) lmCut(x, y, z, 500, 90, k);
+      else if (f.st === 3) lmCut(x, y, z, 320, 120, k);
+    }
+  },
+  diet: {
+    n: '国会議事堂',
+    H: 62,
+    reg: b => ({ x0: b.lm.x0 - 4, y0: b.lm.y0, x1: b.lm.x1 + 10, y1: b.lm.y1 }),
+    m: 12,
+    row: 1,
+    max: 999,
+    cut: 62,
+    def(f, b, x, y, z, k) {
+      // 中央の塔が傾き、崩れ落ちる
+      const L = b.lm;
+      if (Math.abs(z - b.cy) > 40 && f.st < 3) return;
+      if (f.st === 2) lmFold(x, y, z, L.xc, b.cy, 72, 0, 0.38 * k, 20);
+      else if (f.st === 3) lmCut(x, y, z, 58, 30, k);
+    }
+  },
+  bigsight: {
+    n: '東京ビッグサイト',
+    H: 150,
+    c: b => [b.lm.x, b.lm.y],
+    reg: b => ({ x0: b.lm.x - 54, y0: b.lm.y - 54, x1: b.lm.x + 54, y1: b.lm.y + 54 }),
+    hw: h => lerp(30, 54, clamp((h - 34) / 116, 0, 1)),
+    m: 10,
+    row: 2,
+    max: 999,
+    cut: 120,
+    def(f, b, x, y, z, k) {
+      // 逆三角形が柱からずれて傾く
+      if (f.st === 2) lmFold(x, y, z, b.lm.x, b.lm.y, 30, 1.2, 0.16 * k, 30);
+      else if (f.st === 3) lmFold(x, y, z, b.lm.x, b.lm.y, 30, 1.2, 0.16 + 0.42 * k, 30);
+    }
+  },
+  fujitv: {
+    n: 'お台場の球体展望室のビル',
+    H: 300,
+    reg: b => ({ x0: b.lm.x0, y0: b.lm.y0, x1: b.lm.x1, y1: b.lm.y1 }),
+    m: 14,
+    row: 2,
+    max: 999,
+    cut: 200,
+    def(f, b, x, y, z, k) {
+      // 球体が外れて落ち、広場へ転がる
+      const s = b.lm.sph,
+        d = Math.hypot(x - s.x, y - s.h, z - s.y);
+      if (f.st >= 2 && d < s.r + 3 && z < s.y + s.r * 0.98) {
+        const u = f.st === 2 ? k : 1,
+          fall = Math.min(1, u * 1.7),
+          roll = Math.max(0, u - 0.45) / 0.55;
+        LMV[1] = y - (s.h - s.r - 1) * fall * fall;
+        LMV[2] = z - 46 * fall - 74 * roll;
+        return;
+      }
+      if (f.st === 3) lmCut(x, y, z, 190, 90, k);
+    }
+  }
+};
+for (const b of blocks) {
+  const D = LMF[b.type];
+  if (!D || !b.lm) continue;
+  const R = D.reg(b),
+    inn = lmBox(R, 4);
+  b.lmSol = [];
+  for (const q of b.blds) if (q.lm && inn(q.cx, q.cy)) q.lmf = b;
+  for (const q of b.solids) if (inn((q.x0 + q.x1) / 2, (q.y0 + q.y1) / 2)) b.lmSol.push(q);
+}
+function lmFire(b) {
+  const D = LMF[b.type];
+  if (!D) return null;
+  const o = b.lmO || (b.lmO = { lmf: b });
+  if (o.fb) return o.fb;
+  const R = D.reg(b);
+  Object.assign(o, { x0: R.x0, y0: R.y0, x1: R.x1, y1: R.y1, cx: (R.x0 + R.x1) / 2, cy: (R.y0 + R.y1) / 2, h: (D.H - 18) / 600, isB: 1, lm: 1, sty: 1, seed: 0.5, wall3: '#a9a7a2', lmf: b });
+  const f = fbMake(o, b, D.H, clamp(Math.round(D.H / (D.H > 400 ? 46 : 28)), 2, 24));
+  f.an = 1;
+  f.lm = {
+    D,
+    b,
+    lat: D.lat,
+    row: () => D.row,
+    sol: b.lmSol,
+    top: q => (q.st < 3 ? D.H : D.cut)
+  };
+  const hw0 = (R.x1 - R.x0) / 2;
+  for (let i = 0; i < f.n; i++) {
+    const r = i % f.nr,
+      k = (i / f.nr) | 0,
+      h = (k + 0.5) * f.ch;
+    if (h > D.max) f.fu[i] = 0;
+    if (D.pos) f.PK[i] = Object.assign({}, f.P[r], D.pos(b, r, f.nr), { hw: 16 });
+    else if (D.hw) {
+      const s = D.hw(h) / hw0,
+        p = f.P[r];
+      f.PK[i] = Object.assign({}, p, { x: o.cx + (p.x - o.cx) * s, y: o.cy + (p.y - o.cy) * s, hw: p.hw * s });
+    }
+  }
+  f.fu0 = f.fu.slice();
+  fbHide3D(f);
+  return f;
+}
+// 鉄骨の塔に弾が当たったか
+function lmHit(x, y, h) {
+  for (const f of FBS)
+    if (f.lm && f.lm.lat && f.st < 4 && h < fbTop(f)) {
+      const w = f.lm.D.hw(h) + 4;
+      if (Math.abs(x - f.o.cx) < w && Math.abs(y - f.o.cy) < w) return f;
+    }
+  return null;
+}
+// 名所のメッシュ：元の形を作り、燃えた段は黒く、壊れた段階に合わせて頂点を動かす
+function lmMesh(B, f) {
+  const b = f.lm.b,
+    D = f.lm.D,
+    inn = D.in ? D.in(b) : lmBox(f.o, D.m || 8);
+  buildLandmark3D(B, b);
+  const cr = [];
+  for (let k = 0; k < f.nf; k++) {
+    let s = 0;
+    for (let r = 0; r < f.nr; r++) s += f.c[k * f.nr + r];
+    cr[k] = s / f.nr;
+  }
+  const k = lmSm(f.an == null ? 1 : f.an);
+  for (const g of B.list)
+    for (let i = 0; i < g.nv; i++) {
+      const o = i * 8,
+        x = g.F[o],
+        y = g.F[o + 1],
+        z = g.F[o + 2];
+      if (!inn(x, z) || y < 2) continue;
+      const q = i * 32 + 12,
+        m = 1 - 0.68 * (cr[Math.min(f.nf - 1, (y / f.ch) | 0)] || 0) - (f.st >= 2 ? 0.12 : 0);
+      if (m < 0.995) for (let t = 0; t < 3; t++) g.U[q + t] *= m;
+      LMV[0] = x;
+      LMV[1] = y;
+      LMV[2] = z;
+      if (f.st >= 2 && f.st < 4) D.def(f, b, x, y, z, k);
+      else if (f.st === 4) {
+        const j = lmN(x, z);
+        LMV[1] = Math.max(1.2, Math.min(y, D.cut) * f.sink * (0.4 + 0.6 * j) + 6 * j);
+        LMV[0] = x + (x - f.o.cx) * 0.25 * (1 - f.sink) * j;
+        LMV[2] = z + (z - f.o.cy) * 0.25 * (1 - f.sink) * j;
+      }
+      g.F[o] = LMV[0];
+      g.F[o + 1] = LMV[1];
+      g.F[o + 2] = LMV[2];
+    }
+}
+
+// 第6版：壊れた拠点の効果・修理・消防車（燃え方と倒れ方は sim/ruin.js、数値は config/balance.js の YR）
+const RUIN = { hqT: -99, down: new Set() };
+// 段階が変わった時（fbStage から）。o.site：k 'st' 警察署・'hq' 警視庁本部・'ghq' 敵の本部・'kb' 小拠点
+function ruinSite(f, st, old) {
+  const o = f.o,
+    s = o.site && (o.site.s || SITES.find(q => q.o === o));
+  if (!o.site) return;
+  if (o.site.k === 'st' && st === 4) {
+    const n = distAt(o.cx, o.cy).n;
+    RUIN.down.add(n);
+    secAdd(YR.stSec, o.cx, o.cy);
+    heatAdd(YB.heatMax, '警察署の倒壊');
+    for (const i of INC) if (i.st && i.st === s && !i.done) i.copT = -1;
+    showBanner('🏚 警察署が倒壊', `${n}には、引き上げるまで警察の応援が来ない`, '#ff7043');
+    if (typeof chronAdd === 'function') chronAdd(`🏚 ${n}の警察署を倒壊させた`);
+    SND.alarm();
+  } else if (o.site.k === 'hq' && st >= 3 && old < 3) {
+    RUIN.hqT = G.time + YR.hqT;
+    heatAdd(YB.heatMax, '警視庁本部の半壊');
+    showBanner('🏚 警視庁本部が半壊', `${Math.round(YR.hqT / 60)}分間、どの地区でも警察の応援が遅れる`, '#ff7043');
+    if (typeof chronAdd === 'function') chronAdd('🏚 警視庁本部を半壊させた');
+    SND.alarm();
+  } else {
+    const b = BASES.find(q => q.o === o);
+    if (b) ruinBase(b, st, old);
+  }
+}
+// 敵の拠点：崩れるたびに守りが1人ずつ下敷きになり、半壊で加勢も止まる。自分の拠点なら修理が必要になる
+function ruinBase(b, st, old) {
+  if (st < 2) return;
+  if (baseOwner(b) === 'me') {
+    dmgSet(b, st);
+    return;
+  }
+  const inc = INC.find(i => i.kind === 'attack' && i.base === b && !i.done);
+  if (!inc) return;
+  let n = st - Math.max(1, old);
+  for (const e of inc.ens) {
+    if (n <= 0) break;
+    if (e.fac !== baseOwner(b) || e.boss || e.king || e.state !== 'en') continue;
+    n--;
+    hurtH(e, 9999, { by: 'player', w: f_w(b), x: b.o.cx, y: b.o.cy });
+  }
+  if (st >= 3) inc.back = null;
+  showMsg(st >= 3 ? '🏚 敵の拠点が半壊！ 守りが崩れ、加勢も来ない' : '🏚 敵の拠点の一部が崩れた！ 守りが1人下敷きに', 2.6);
+}
+const f_w = b => (b.o.fb && b.o.fb.byW) || 'rocket';
+// 乱闘が始まる前から壊れていた拠点：その分だけ守りが少ない（brawl から）
+function ruinThin(inc) {
+  const f = inc.base && inc.base.o.fb,
+    own = inc.base && baseOwner(inc.base);
+  if (!f || inc.kind !== 'attack' || f.st < 2) return;
+  let n = f.st - 1;
+  for (const e of inc.ens) {
+    if (n <= 0) break;
+    if (e.fac !== own || e.boss || e.king) continue;
+    n--;
+    e.gone = true;
+    e.state = 'down';
+    inc.left--;
+  }
+  inc.ens = inc.ens.filter(e => !e.gone);
+}
+// 警察の応援：警察署が倒壊した地区には来ない・本部が半壊した間は遅れる
+const copDown = (x, y) => RUIN.down.has(distAt(x, y).n);
+const copLate = () => G.time < RUIN.hqT;
+// ===== 修理
+function dmgSet(b, st) {
+  if (st < 2 || b.k === 'home') return;
+  YK.dmg[b.id] = Math.max(YK.dmg[b.id] || 0, Math.min(3, st));
+}
+const dmgOf = b => (YK.dmg && baseOwner(b) === 'me' && YK.dmg[b.id]) || 0;
+const fixCost = b => YR.fix[b.k === 'hq' ? 'hq' : 'kb'][dmgOf(b)] || 0;
+function baseFix(b) {
+  const c = fixCost(b);
+  if (!c || !yeSpend(c, '拠点の修理')) return false;
+  delete YK.dmg[b.id];
+  if (b.o.fb) {
+    fbClear(b.o.fb);
+    fbMesh(b.o.fb);
+  }
+  ykSave();
+  SND.chime();
+  return true;
+}
+// 出陣の始め：修理していない拠点は壊れたまま。人手に渡った拠点は、向こうが直している
+function dmgShow() {
+  RUIN.hqT = -99;
+  RUIN.down.clear();
+  FT.length = 0;
+  if (!YK.dmg) YK.dmg = {};
+  for (const id in YK.dmg) {
+    const b = BASES.find(q => q.id === id);
+    if (!b || baseOwner(b) !== 'me') {
+      delete YK.dmg[id];
+      continue;
+    }
+    const f = fbOf(b.o);
+    if (!f) continue;
+    f.st = YK.dmg[id];
+    f.str = f.st === 3 ? 20 : 45;
+    f.c.fill(0.7);
+    fbMesh(f);
+  }
+}
+// ===== 消防車：燃えている建物の前まで走って来て、消し止めたら帰る
+const FT = [];
+let ftT = 0;
+// 燃えている建物からの道のり（交差点ごと）
+function ftDist(f) {
+  if (f.dm) return f.dm;
+  const N = (NB + 1) * (NB + 1),
+    d = new Int16Array(N).fill(-1),
+    q = [];
+  const o = f.o,
+    i0 = Math.floor(o.cx / P),
+    j0 = Math.floor(o.cy / P);
+  for (const [i, j] of [[i0, j0], [i0 + 1, j0], [i0, j0 + 1], [i0 + 1, j0 + 1]]) {
+    if (i < 0 || j < 0 || i > NB || j > NB || ![0, 1, 2, 3].some(e => hasRoad(i, j, e))) continue;
+    d[nid(i, j)] = 0;
+    q.push(nid(i, j));
+  }
+  for (let h = 0; h < q.length; h++) {
+    const n = q[h],
+      i = n % (NB + 1),
+      j = (n / (NB + 1)) | 0;
+    for (let e = 0; e < 4; e++) {
+      if (!hasRoad(i, j, e)) continue;
+      const m = nid(i + DX[e], j + DY[e]);
+      if (d[m] < 0) {
+        d[m] = d[n] + 1;
+        q.push(m);
+      }
+    }
+  }
+  return (f.dm = d);
+}
+// 次に曲がる向き（driveNext から）
+function ftNext(v, i, j, opts) {
+  const f = v.ftruck.f,
+    D = ftDist(f);
+  let be = opts[0],
+    bs = 1e18;
+  for (const e of opts) {
+    const k = D[nid(i + DX[e], j + DY[e])],
+      s = (k < 0 ? 999 : k) * 1e5 + hyp((i + DX[e] * 0.5) * P - f.o.cx, (j + DY[e] * 0.5) * P - f.o.cy);
+    if (s < bs) {
+      bs = s;
+      be = e;
+    }
+  }
+  return be;
+}
+function ftSpawn(f) {
+  const o = f.o,
+    L = [];
+  for (let i = 0; i <= NB; i++)
+    for (let j = 0; j <= NB; j++) {
+      const x = i * P,
+        y = j * P,
+        d = hyp(x - o.cx, y - o.cy);
+      if (d < YR.ft.from[0] || d > YR.ft.from[1] || ftDist(f)[nid(i, j)] < 1 || hyp(x - player.x, y - player.y) < 260 || !hiddenFromCam(x, y)) continue;
+      L.push([i, j]);
+    }
+  if (!L.length) return null;
+  const [i, j] = pick(L),
+    ds = [0, 1, 2, 3].filter(e => hasRoad(i, j, e)),
+    v = makeNPC('truck'),
+    t = { v, f, st: 'go', t: 0, cell: null };
+  Object.assign(v, { ftruck: t, l: 66, w: 26, hp: 6, mass: 2.6, color: '#d3231f', box: '#d3231f', maxSp: YR.ft.sp, vx: 0, vy: 0 });
+  const e = ftNext(v, i, j, ds);
+  v.x = i * P + DX[e] * (HR + 50) + leftX(e) * LN;
+  v.y = j * P + DY[e] * (HR + 50) + leftY(e) * LN;
+  v.a = Math.atan2(DY[e], DX[e]);
+  if (vehicles.some(q => hyp(q.x - v.x, q.y - v.y) < 80)) return null;
+  vehicles.push(v);
+  driveInit(v, i + DX[e], j + DY[e], e);
+  v.maxSp = YR.ft.sp;
+  FT.push(t);
+  f.ft = t;
+  return t;
+}
+function ftLeave(t) {
+  const v = t.v;
+  t.f.ft = null;
+  t.f.ftN = (t.f.ftN || 0) + 1;
+  v.ftruck = null;
+  v.fireCar = 1; // 見た目は消防車のまま
+  v.retire = true;
+  if (!v.dead) {
+    driveReseat(v);
+    v.maxSp = 190;
+  }
+}
+function updateFtruck(dt) {
+  ftT -= dt;
+  if (ftT <= 0) {
+    ftT = 1;
+    if (!MARTIAL.on && !invBlock())
+      for (const f of FBS) {
+        if (FT.length >= YR.ft.max) break;
+        if (!f.lit || f.st >= 4 || f.ft || (f.ftN || 0) >= 2 || hyp(f.o.cx - player.x, f.o.cy - player.y) > YR.ft.see) continue;
+        f.litT = (f.litT || 0) + 1;
+        if (f.litT >= YR.ft.wait) ftSpawn(f);
+      }
+  }
+  for (let i = FT.length - 1; i >= 0; i--) {
+    const t = FT[i],
+      { v, f } = t;
+    t.t += dt;
+    if (v.dead || !vehicles.includes(v)) {
+      if (v.dead) heatAdd(1, '消防車を壊した');
+      f.ft = null;
+      f.ftN = (f.ftN || 0) + 1;
+      FT.splice(i, 1);
+      continue;
+    }
+    if (!f.lit || f.st >= 4 || (t.st === 'go' && t.t > YR.ft.lim)) {
+      if (t.st === 'on' && !f.lit && f.st < 4 && hyp(v.x - player.x, v.y - player.y) < 700) showMsg('🚒 消防車が火を消し止めた', 2);
+      ftLeave(t);
+      FT.splice(i, 1);
+      continue;
+    }
+    if (t.st === 'go') {
+      if (rectDist(v.x, v.y, f.o) < YR.ft.near) {
+        t.st = 'on';
+        v.mode = 'phys';
+        SND.honk(v.x, v.y);
+        if (hyp(v.x - player.x, v.y - player.y) < 700) showMsg('🚒 消防車が来た！ 放っておくと火を消される（壊すと手配度が上がる）', 2.8);
+      }
+      continue;
+    }
+    // 放水：いちばん燃えている区画から
+    v.vx *= Math.exp(-5 * dt);
+    v.vy *= Math.exp(-5 * dt);
+    t.wt = (t.wt || 0) - dt;
+    if (t.wt > 0) continue;
+    t.wt = 0.1;
+    const H = [];
+    for (let k = 0; k < f.n; k++) if (f.q[k] > 0) H.push(k);
+    H.sort((a, b) => f.q[b] - f.q[a]);
+    for (const k of H.slice(0, YR.ft.cells)) {
+      f.q[k] = Math.max(0, f.q[k] - YR.ft.pw);
+      f.w[k] = Math.min(1, f.w[k] + YR.ft.pw * 1.5);
+    }
+    if (!t.cell || !(f.q[t.cell.k] > 0) || RR() < 0.04) {
+      // 水を当てて見せる区画：消防車から見える面を優先
+      const vis = H.filter(k => (v.x - f.PK[k].x) * f.PK[k].ax + (v.y - f.PK[k].y) * f.PK[k].ay > 0),
+        k = vis.length ? vis[0] : H[0];
+      t.cell = k == null ? null : { k, x: f.PK[k].x, y: f.PK[k].y, h: (((k / f.nr) | 0) + 0.5) * f.ch };
+    }
+    if (t.cell && RR() < 0.5) emit('tsmoke', t.cell.x, t.cell.y, 1, { sp: 12, life: 1.6, size: 6, color: '#dfe6ea', h: t.cell.h, vh: 14, g: -3, jit: 6 });
   }
 }
 
@@ -20356,6 +21562,7 @@ function rankName(sc) {
 }
 function endShift(kind) {
   if (G.ended) return;
+  escSettle(false); // 護送の途中なら、半分だけ持ち帰る
   plockExit();
   G.ended = true;
   G.paused = true;
@@ -20373,6 +21580,7 @@ function endShift(kind) {
     DUTY.hosp = Math.round(YK.cash * YB.hosp);
     YK.cash -= DUTY.hosp;
     YK.heat = 0;
+    YK.hospN = (YK.hospN || 0) + 1;
   }
   ykSave();
   const r1 = YK.rank;
@@ -29161,6 +30369,8 @@ function update(dt) {
   updateRaptor(dt); // 国会議事堂の F-22（sim/raptor.js）
   updateSub(dt); // 国会議事堂の SLCM（米原子力潜水艦・sim/sub.js）
   updateInvasion(dt); // 国家非常事態：首都防衛戦（sim/invasion.js）
+  updateRuin(dt); // 建物の炎上と倒壊（sim/ruin.js）
+  updateFtruck(dt); // 消防車（sim/ruin_fx.js）
   updateBdmg(dt); // 建物の破損の煙と炎（sim/bdamage.js）
   route.timer -= dt;
   if (route.timer <= 0) {
@@ -33982,8 +35192,11 @@ function vHitH(v) {
         : 32;
 }
 function solidTop(o) {
+  if (o.lmf && o.lmf.lmO && o.lmf.lmO.fb) return Math.min(HG(o.h), fbTop(o.lmf.lmO.fb));
   return o.isB
-    ? HG(o.h)
+    ? o.fb
+      ? fbTop(o.fb)
+      : HG(o.h)
     : o.hut
       ? 26
       : o.gwall
@@ -34230,7 +35443,7 @@ function shotResult(k, r, m, pel) {
     const src = { by: 'player', w: k, x: p.x, y: p.y, snipe: k === 'sniper', d: r.d };
     const kf = q.en && q.state === 'en' ? killFrac(k, hyp(q.x - p.x, q.y - p.y)) : 0;
     let cmul = 1;
-    if (q.king && OF.counterWin && OF.counterWin.q === q) {
+    if (k !== 'taser' && q.king && OF.counterWin && OF.counterWin.q === q) {
       cmul = YZ.counter.mul;
       OF.counterWin = null;
       floatText(q.x, q.y - 44, '⚡ 見切りの一撃！', '#80d8ff');
@@ -34722,6 +35935,11 @@ function updateShots(dt) {
 }
 const SHH = [];
 function shotHit(s) {
+  // 炎上中の鉄骨の名所（当たり判定のない高い所）
+  if (FCFG.blast[s.w] && lmNear(s)) {
+    miniBoom(s.x, s.y, 0.9, false, false, s.h, s);
+    return true;
+  }
   // 人に直撃
   SHH.length = 0;
   for (const q of peds) {
@@ -35143,7 +36361,7 @@ function sceneDraw() {
     `<div class="scf">${C ? faceSVG(C.pt, 150) : crestSVG(YK.crest, YK.col, 96)}</div>` +
     `<div class="sct"><b style="color:${C ? C.c : YK.col}">${C ? C.n : ''}</b><p>${t}</p>` +
     (end && SC.ch
-      ? `<div class="scc">${SC.ch.map((c, i) => `<button class="b big" data-c="${i}">${c.t}</button>`).join('')}</div>`
+      ? `<div class="scc col">${SC.ch.map((c, i) => `<button class="b big" data-c="${i}">${c.t}</button>`).join('')}</div>`
       : `<div class="scc"><button class="b" id="scSkip"${SC.ch ? ' hidden' : ''}>スキップ</button><button class="b big" id="scNext">${end ? '▶ 戻る' : '▶ 次へ'}</button></div>`) +
     '</div>';
   $('sceneBody')
@@ -35423,7 +36641,7 @@ function tabUp(s) {
     own = BASES.filter(q => baseOwner(q) === 'me');
   const one = q => {
     const cq = lvCost(q);
-    return `<tr${q === b ? ' class="gcur"' : ''}><td>${baseName(q)}<br><small>治安${Math.round(dsecAt(q.x, q.y))}%・仁義${Math.round(typeof trustAt === 'function' ? trustAt(q.x, q.y) : 50)}・留守の守り${Math.round(holdP(q) * 100)}%<br>✦ ${typeof perkOf === 'function' ? perkOf(q).n : ''}${(YK.vault && YK.vault[q.id]) ? `・金庫 ${yen(YK.vault[q.id])}` : ''}</small></td><td><button class="b" data-lv="${q.id}"${cq == null || YK.cash < cq ? ' disabled' : ''}>Lv${bLv(q)}<small>${cq == null ? '最大' : '▲' + yen(cq)}</small></button></td><td class="gnum"><button class="b" data-g="${q.id}" data-d="-5" aria-label="舎弟を5人減らす">−</button><b>${bGuard(q)}</b><button class="b" data-g="${q.id}" data-d="5" aria-label="舎弟を5人増やす"${menFree() ? '' : ' disabled'}>＋</button></td></tr>`;
+    return `<tr${q === b ? ' class="gcur"' : ''}><td>${baseName(q)}<br><small>治安${Math.round(dsecAt(q.x, q.y))}%・仁義${Math.round(typeof trustAt === 'function' ? trustAt(q.x, q.y) : 50)}・留守の守り${Math.round(holdP(q) * 100)}%<br>✦ ${typeof perkOf === 'function' ? perkOf(q).n : ''}${(YK.vault && YK.vault[q.id]) ? `・金庫 ${yen(YK.vault[q.id])}` : ''}${dmgOf(q) ? `<br><button class="b fix" data-fix="${q.id}"${YK.cash < fixCost(q) ? ' disabled' : ''}>🔧 ${['', '', '一部崩落', '半壊'][dmgOf(q)]}を修理 ${yen(fixCost(q))}</button>` : ''}</small></td><td><button class="b" data-lv="${q.id}"${cq == null || YK.cash < cq ? ' disabled' : ''}>Lv${bLv(q)}<small>${cq == null ? '最大' : '▲' + yen(cq)}</small></button></td><td class="gnum"><button class="b" data-g="${q.id}" data-d="-5" aria-label="舎弟を5人減らす">−</button><b>${bGuard(q)}</b><button class="b" data-g="${q.id}" data-d="5" aria-label="舎弟を5人増やす"${menFree() ? '' : ' disabled'}>＋</button></td></tr>`;
   };
   return (
     `<div class="sts">舎弟 <b>${YK.men}人</b>（手が空いている ${menFree()}人）・所持金 <b>${yen(YK.cash)}</b></div>` +
@@ -35434,32 +36652,48 @@ function tabUp(s) {
 }
 function tabCrew() {
   crewSync();
-  const rows = YK.crew
+  const tm = teamList(),
+    rows = YK.crew
     .map(
       (c, i) =>
-        `<div class="crow${YK.heirApp === c.n ? ' on' : ''}">${faceSVG({ h: ['spike', 'side', 'back', 'cap', 'long', 'bald', 'side', 'spike'][i % 8], hc: ['#c9a227', '#1a1410', '#2b1a12', '#111', '#3a2417', '#111', '#5a1a1a', '#e8e4da'][i % 8], c: YK.col, g: i % 4 === 3 ? 'sun' : '', sc: i % 3 === 2, smile: i % 2 === 0 }, 44)}<div class="cin"><b>${c.n}</b> <small>${crewTtl(c)}・Lv${c.lv}・体力${Math.round(YB.help.hp.kobun * (1 + (c.lv - 1) * YE.crewHp) * (c.trait === 'tough' ? YZ.trait.toughHp : 1))}<br>${typeof traitOf === 'function' && traitOf(c) ? `特性「${traitOf(c).n}」${traitOf(c).d}・` : ''}共闘${c.war || 0}回・忠誠${c.loy == null ? YZ.bond.loy0 : c.loy}${(c.loy || 0) >= YZ.bond.linkLoy ? '・⚡連携技' : ''}</small>${bar(c.lv >= YE.crewLv ? 1 : c.xp / crewNeed(c))}</div><button class="b" data-nm="${i}">✏️</button><button class="b" data-heir="${i}"${c.lv < YE.heirLv || YK.heirApp === c.n ? ' disabled' : ''}>${YK.heirApp === c.n ? '指名中' : '若頭候補に'}</button></div>`
+        `<div class="crow${YK.heirApp === c.n ? ' on' : ''}">${faceSVG({ h: ['spike', 'side', 'back', 'cap', 'long', 'bald', 'side', 'spike'][i % 8], hc: ['#c9a227', '#1a1410', '#2b1a12', '#111', '#3a2417', '#111', '#5a1a1a', '#e8e4da'][i % 8], c: YK.col, g: i % 4 === 3 ? 'sun' : '', sc: i % 3 === 2, smile: i % 2 === 0 }, 44)}<div class="cin"><b>${c.n}</b> <small>${crewTtl(c)}・Lv${c.lv}・体力${Math.round(YB.help.hp.kobun * (1 + (c.lv - 1) * YE.crewHp) * (c.trait === 'tough' ? YZ.trait.toughHp : 1))}<br>${typeof traitOf === 'function' && traitOf(c) ? `特性「${traitOf(c).n}」${traitOf(c).d}・` : ''}共闘${c.war || 0}回・忠誠${c.loy == null ? YZ.bond.loy0 : c.loy}${(c.loy || 0) >= YZ.bond.linkLoy ? '・⚡連携技' : ''}</small>${bar(c.lv >= YE.crewLv ? 1 : c.xp / crewNeed(c))}<div class="cbt"><button class="b${tm.includes(c) ? ' on' : ''}" data-tm="${i}">${tm.includes(c) ? '⚔ 出陣' : '🏠 留守番'}</button><button class="b" data-heir="${i}"${c.lv < YE.heirLv || YK.heirApp === c.n ? ' disabled' : ''}>${YK.heirApp === c.n ? '指名中' : '若頭候補に'}</button><button class="b" data-nm="${i}" aria-label="名前を変える">✏️</button></div></div></div>`
     )
     .join('');
   const yc = YE.yojCost[YK.yoj];
   return (
-    `<div class="ssec">名のある組員（乱闘に勝つと成長）</div>${rows}` +
-    `<div class="sts dim">若頭候補はLv${YE.heirLv}から。立っている間、下っ端の威力+20%・起き上がりが早くなる。舎弟が${YE.crewPer}人増えるごとに1人加わる（${YE.crewMax}人まで）。特性は名前で決まる。忠誠${YZ.bond.linkLoy}以上で連携技、長く連れ回さないと忠誠は少しずつ下がる</div>` +
+    `<div class="ssec">⚔ 出陣メンバー ${tm.length}/${teamMax()}人</div><div class="sts dim">乱闘に連れて行く組員を選ぶ。特性が効くのは出陣メンバーだけ（「用心深い」は留守番で効く）。経験も出陣した人に多く入り、留守番は${YZ.restXp * 100}%。人数はランクで増える</div>${rows}` +
+    `<div class="sts dim">若頭候補はLv${YE.heirLv}から。立っている間、下っ端の威力+20%・起き上がりが早くなる。舎弟が${YE.crewPer}人増えるごとに1人加わる（${YE.crewMax}人まで）。忠誠${YZ.bond.linkLoy}以上で連携技、長く連れ回さないと忠誠は少しずつ下がる</div>` +
     `<div class="ssec">⚔ 用心棒（体力${YE.yoj.hp}・日本刀）</div><div class="sts">${YK.yoj ? YOJ.slice(0, YK.yoj).map(y => y.n).join('・') : 'まだいない'}${YK.story.bro ? '／兄弟分・久世 蓮' : ''}</div>` +
     `<div class="srow"><button class="b big" id="yojB"${yc == null || YK.cash < yc ? ' disabled' : ''}>${yc == null ? '用心棒はそろった' : `${YOJ[YK.yoj].n}を雇う<small>${yen(yc)}</small>`}</button></div>` +
     (YK.kan === 2
-      ? `<div class="ssec">🎌 二代目</div><div class="sts dim">シマとランクは最初から。敵は手強くなる。舎弟・組員・用心棒・改造・フロント企業と、金の半分は残る</div><div class="srow"><button class="b big" id="genB">二代目に継がせる（${(YK.ng || 0) + 2}周目）</button></div>` +
+      ? `<div class="ssec">🎌 二代目</div><div class="sts dim">シマとランクは最初から。敵は手強くなる。舎弟・組員・用心棒・改造・フロント企業・称号と、金（拠点の金庫も含む）の半分は残る</div><div class="srow"><button class="b big" id="genB">二代目に継がせる（${(YK.ng || 0) + 2}周目）</button></div>` +
         (typeof zenUnlocked === 'function' && zenUnlocked()
-          ? `<div class="ssec">🔥 全面抗争</div><div class="sts dim">二代目で東西決戦を制した組だけの挑戦。敵はさらに手強くなり、手打ちはできない</div><div class="srow"><button class="b big" id="zenB">${YK.zen ? '全面抗争を終える' : '🔥 全面抗争を始める'}</button></div>`
+          ? `<div class="ssec">🔥 全面抗争</div><div class="sts dim">二代目で東西決戦を制した組だけの挑戦。9勢力が元のシマごと復活し、残るのは本部と近くの小拠点${YZ.zen.keep}か所ほど。別々の勢力が同時に攻めてきて、留守の守りも弱まる。すべて取り返せば${yen(YZ.zen.win)}。手打ちはできない${YK.zenWin ? `（制覇${YK.zenWin}回・次はさらに強い）` : ''}</div><div class="srow"><button class="b big" id="zenB">${YK.zen ? '全面抗争を終える' : '🔥 全面抗争を始める'}</button></div>`
           : '')
       : '')
   );
 }
-function tabMoney() {
+// 金庫：その拠点の分は護送で運べる。ほかの拠点は一覧だけ
+function vaultHTML(s) {
+  const b = s.base,
+    L = BASES.filter(q => q.k !== 'home' && baseOwner(q) === 'me' && (YK.vault[q.id] || 0) > 0).sort((p, q) => YK.vault[q.id] - YK.vault[p.id]),
+    v = Math.round(YK.vault[b.id] || 0),
+    ok = v >= YZ.vault.min && !JOB;
+  return (
+    `<div class="ssec">🔐 拠点の金庫（合計 ${yen(Math.round(vaultTotal()))}）</div><div class="sts dim">小拠点と奪った本部のみかじめ料の${YZ.vault.rate * 100}%は、その拠点の金庫に溜まる。本部まで運べば+${Math.round(YZ.vault.bonus * 100)}%、失敗すると半分</div>` +
+    (b.k === 'home'
+      ? ''
+      : `<div class="srow"><button class="b big" data-escort="${b.id}"${ok ? '' : ' disabled'}>🚐 ここの${yen(v)}を護送する<small>${JOB ? 'いまのシノギが終わってから' : v < YZ.vault.min ? `${yen(YZ.vault.min)}から運べる` : '本部まで運ぶ。途中で襲われることがある'}</small></button></div>`) +
+    (L.length ? `<div class="vlist">${L.map(q => `<span${q === b ? ' class="on"' : ''}>${baseName(q)} <b>${yen(Math.round(YK.vault[q.id]))}</b></span>`).join('')}</div>${b.k === 'home' ? '<div class="sts dim">運ぶ時は、その拠点の窓口の「金庫」から</div>' : ''}` : '')
+  );
+}
+function tabMoney(s) {
   const inc = incomeNow();
   return (
     `<div class="sts">所持金 <b>${yen(YK.cash)}</b>・みかじめ料とフロント企業 <b>${yen(inc)}/分</b>${heatN() >= 3 && frontInc() ? '<br><span style="color:#ff8a80">🚨 手配度★3以上：フロント企業はガサ入れで止まっている</span>' : ''}</div>` +
-    `<div class="ssec">🔧 武器の改造（威力+${Math.round(YE.mod.dmg * 100)}%・装弾+${YE.mod.mag * 100}%・リロード−${Math.round(YE.mod.rl * 100)}%）</div><div class="srow">${MOD_W.map(k => {
-      const c = YE.modCost[modLv(k)],
+    vaultHTML(s) +
+    `<div class="ssec">🔧 武器の改造（威力+${Math.round(YE.mod.dmg * 100)}%・装弾+${YE.mod.mag * 100}%・リロード−${Math.round(YE.mod.rl * 100)}%）</div>${ownPerk('mod') ? `<div class="sts">✦ 秋葉原の拠点の効果で${Math.round((1 - YZ.perk.modOff) * 10)}割引</div>` : ''}<div class="srow">${MOD_W.map(k => {
+      const c = modCostOf(k),
         ok = wpnOK(k);
       return `<button class="b" data-mod="${k}"${c == null || YK.cash < c || !ok ? ' disabled' : ''}>${WPN[k].ic} ${WPN[k].n} Lv${modLv(k)}<small>${!ok ? `${RANKS[WPN_RK[k]][0]}から` : c == null ? '最大' : yen(c)}</small></button>`;
     }).join('')}</div>` +
@@ -35493,6 +36727,7 @@ function openSiteTab(s) {
         })
     );
   on('[data-lv]', d => (baseUp(BASES.find(q => q.id === d.lv)), re()));
+  on('[data-fix]', d => (baseFix(BASES.find(q => q.id === d.fix)), re()));
   on('[data-g]', d => {
     const b = BASES.find(q => q.id === d.g);
     guardSet(b, bGuard(b) + +d.d);
@@ -35525,7 +36760,17 @@ function openSiteTab(s) {
     i.addEventListener('blur', ok, { once: true });
   });
   on('#yojB', () => (yojBuy(), re()));
-  on('#zenB', () => (zenSet(!YK.zen), re()));
+  on('[data-tm]', d => (teamSet(YK.crew[+d.tm]), re()));
+  on('#zenB', (d, b) => {
+    if (!b.classList.contains('arm')) {
+      b.classList.add('arm');
+      b.textContent = YK.zen ? 'もう一度押すと終える' : 'もう一度押すと、9勢力が決起する';
+      return;
+    }
+    const on2 = !YK.zen;
+    closeSite();
+    zenSet(on2);
+  });
   on('[data-escort]', d => { const b = BASES.find(q => q.id === d.escort); closeSite(); if (b) escortStart(b); });
   on('#genB', (d, b) => {
     if (!b.classList.contains('arm')) {
@@ -35545,6 +36790,8 @@ function openSiteTab(s) {
     if (!jobStart(d.job)) showMsg('📌 近くに行き先がない。別の拠点で受けてくれ', 2);
   });
   on('#jobQ', () => {
+    if (JOB && JOB.inc && !JOB.inc.done) brawlOver(JOB.inc);
+    escSettle(false);
     JOB = null;
     re();
   });
@@ -37085,6 +38332,7 @@ function drawTall(cx, cy) {
   visB.length = 0;
   for (const b of visBlocks) {
     for (const o of b.blds) {
+      if (o.fbGone) continue; // 倒壊した建物（sim/ruin.js）
       o.dd = hyp(o.cx - cx, o.cy - cy) - o.baseH * 1000;
       visB.push(o);
     }
@@ -41899,14 +43147,23 @@ function buildBlock(B, b) {
     else if (l.t === 'rail') rectY(B, l.x0, l.y0, l.x1, l.y1, 1.05, COLS.ballast, 8);
     else rectY(B, l.x0, l.y0, l.x1, l.y1, 1.05, C('#cfc8b8'), 8);
   }
-  for (const o of b.blds) buildBld(B, o, b);
+  for (const o of b.blds) {
+    fbRec(B, o);
+    buildBld(B, o, b);
+    fbRecEnd(B, o);
+  }
   for (const t of b.trees) buildTree(B, t);
   // 名所（render3d/landmarks3d.js・landmarks3d_2.js）。三角形の数を b.tri3d に残す（テスト・負荷の確認用）
   if (b.lm || b.hachi) {
     const tri = () => B.list.reduce((n, g) => n + g.ni, 0) / 3,
       n0 = tri(),
       fm = flyMark3D(B);
+    if (LMF[b.type]) {
+      b.lmO = { lmf: b, _r: null };
+      fbRec(B, b.lmO);
+    }
     buildLandmark3D(B, b);
+    if (b.lmO) fbRecEnd(B, b.lmO);
     b.tri3d = tri() - n0;
     if (b.lm) flyScan3D(B, fm, b); // 名所の高さを、建物を避けて飛ぶ経路の地図へ（sim/flight.js）
   }
@@ -45821,17 +47078,23 @@ function buildWorld3D() {
   }
   buildRoads(SBs, signs);
   buildRail(SBs);
+  const fbMap = new Map();
   for (let k = 0; k < NCH * NCH; k++) {
     const cz = Math.floor(k / NCH),
       cx = k % NCH;
     chunks.push({
       x: cx * CSZ - HR + CSZ / 2,
       z: cz * CSZ - HR + CSZ / 2,
-      bufs: SBs[k].list.filter(b => b.ni).map(b => upload(b)),
+      bufs: SBs[k].list.filter(b => b.ni).map(b => {
+        const u = upload(b);
+        fbMap.set(b, u);
+        return u;
+      }),
       sbufs: SITE_SB[k] ? SITE_SB[k].sb.list.filter(b => b.ni).map(b => upload(b)) : [], // 拠点の建物（壊れると作り直す）
       lamps: LAMPS.filter(l => l.ch === k)
     });
   }
+  fbLink3D(fbMap); // 燃える建物の三角形の場所（render3d/ruin3d.js）
   if (!useH) store.set('vbh', { b: BUILD_ID, q: G.q, n: SBs.map(s => [s.list[0].nv, s.list[0].ni]) });
   const g = new SB();
   rectY(g, -12000, -12000, WORLD + 12000, WORLD + 12000, -6, COLS.water, 10);
@@ -45987,7 +47250,7 @@ function buildDetailBlock(b) {
   const B = new SB(8192),
     F = new SB(8192); // F＝LOD1高精細レイヤー（STEP 2）：近づいた時だけ描く小さな部品専用
   if (b.type === 'park') detailPark(B, b);
-  for (const o of b.blds) if (o.isB && !o.lm) detailBld(B, o, b);
+  for (const o of b.blds) if (o.isB && !o.lm && !o.fbHid) detailBld(B, o, b);
   if (b.type === 'build') detailStreet(B, b, F);
   if (b.res === 'ichigaya') detailMod(B, b);
   for (const t of b.trees) if (!t.pine) detailTree(B, t);
@@ -46974,6 +48237,10 @@ function veh3Dm(B, v, lod) {
     playerModel(B, v, M, st, dead);
     WM = null;
     WSTEER = 0;
+    return;
+  }
+  if ((v.ftruck || v.fireCar) && !lod) {
+    pumperModel(B, v, M, st, dead, v.wrot || 0); // 消防車（vehicles/pumper.js）
     return;
   }
   if (k === 'moto' || k === 'bicycle') {
@@ -50153,6 +51420,7 @@ function render3D() {
   }
   drawRunaway3D(DYN);
   drawStones3D(DYN);
+  drawFire3D(R_, U_, vis); // 建物の炎と煙（render3d/ruin3d.js）
   drawTele3D(ADD, vis); // 組長の必殺技の予告（sim/bosses.js）
   drawRpg3D(DYN); // 厳戒令のロケラン（ヘリを狙う）
   drawHeliDecor3D(DYN, vis); // ヘリポートの駐機ヘリ
@@ -50445,6 +51713,7 @@ function render3D() {
       for (const b of c.bufs) drawBuf(b);
       for (const b of c.sbufs) drawBuf(b);
     }
+    drawFireBld();
     drawDB(dynO);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
@@ -50522,6 +51791,7 @@ function render3D() {
     for (const b of c.bufs) drawBuf(b);
     for (const b of c.sbufs) drawBuf(b);
   }
+  drawFireBld();
   drawDetail(false); // 近くの細部（遠く・速く走っている間は描かない）
   drawDB(dynO);
   gl.enable(gl.BLEND);
@@ -50693,6 +51963,7 @@ function hoodFlip(B, M, x0, x1, top, Wd, paint, st, dead) {
 }
 // 組の車の共通装備：屋根のハイビーム（クラクションON で回転・点滅）と「警視庁」の帯
 function sirenOn(v) {
+  if (v.ftruck) return true; // 消防車
   return (v.isPlayer && OF.siren && !v.thumb) || (v.pv && (v.siren || v.sirenL));
 }
 function playerModel(B, v, M, st, dead) {
@@ -51283,6 +52554,109 @@ function tankModel(B, v, M, st, dead, rot, pol) {
   for (const s of [-1, 1]) boxM(B, gM, 55.6 - rc, gy, s * 1.7, 0.55, 0.75, 0.14, C('#090909'));
   boxM(B, gM, 53.4 - rc, gy + 1.75, 0, 0.9, 0.35, 0.4, blk);
   beamX(B, tM, 16.4, 21, 3.7, tM, 19.2, 21, 3.7, 0.22, blk);
+}
+
+// 消防車（ポンプ車。『東京119』から移植。独自デザイン）：赤い車体・白帯・銀のシャッター・屋根の放水砲
+function pumperModel(B, v, M, st, dead, rot) {
+  const L = 33,
+    Wd = 13,
+    dirt = 1 - st * 0.045,
+    red = dead ? CHAR : CS_(C('#d3231f'), dirt),
+    wht = dead ? CHAR : C('#f1f1ee'),
+    slv = dead ? CHAR : C('#b9c0c6'),
+    slv2 = dead ? CHAR : C('#8d959c'),
+    blk = dead ? CHAR : MBLK,
+    pf = dead ? 0 : 11,
+    [gc, gf] = glassC(st, dead);
+  for (const [i, x] of [[0, 20], [2, -18]])
+    for (const s of [0, 1]) {
+      if (v.lostWheel === i + s) continue;
+      wheel3(B, M, x, 5.4, (s ? 1 : -1) * (Wd - 2), 5.4, 2.3, rot, { dark: 1, rim: slv, hub: CHROME, spokes: 8 });
+    }
+  hexa(B, M, -L + 1, L - 1, -Wd + 1, Wd - 1, -L + 1, L - 1, -Wd + 1, Wd - 1, 3.4, 6.4, blk);
+  // 運転席（ダブルキャブ）
+  hexa(B, M, 6, L, -Wd, Wd, 6, L - 0.6, -Wd, Wd, 6, 15.4, red, pf);
+  hexa(B, M, 6, L - 0.6, -Wd + 0.2, Wd - 0.2, 6, L - 3.6, -Wd + 1, Wd - 1, 15.4, 23.4, gc, gf);
+  hexa(B, M, 5.6, L - 3.4, -Wd + 0.8, Wd - 0.8, 5.8, L - 4, -Wd + 1.2, Wd - 1.2, 23.4, 25.2, red, pf);
+  for (const z of [-1, 1]) {
+    beamX(B, M, L - 0.6, 15.4, z * (Wd - 0.4), M, L - 3.6, 23.6, z * (Wd - 1.2), 0.9, red);
+    for (const x of [18.6, 6.4]) beamX(B, M, x, 15.4, z * (Wd - 0.2), M, x, 23.6, z * (Wd - 1), 1, red);
+    boxM(B, M, 13, 12.4, z * (Wd + 0.05), 0.06, 5, 0.05, blk);
+    boxM(B, M, 25, 12.4, z * (Wd + 0.05), 0.06, 5, 0.05, blk);
+    for (const x of [15, 22]) boxM(B, M, x, 13.4, z * (Wd + 0.1), 1.1, 0.3, 0.1, CHROME, 11);
+    boxM(B, M, L - 1.6, 19.5, z * (Wd + 1.7), 0.5, 2, 1, blk);
+    // 白帯
+    boxM(B, M, 0, 9.4, z * (Wd + 0.07), L - 0.6, 0.95, 0.06, wht);
+    // 銀のシャッターと、ポンプの操作盤
+    for (const x of [-26, -14.4]) {
+      boxM(B, M, x, 15.6, z * (Wd + 0.06), 5.2, 4.6, 0.08, slv, 11);
+      for (let k = 0; k < 6; k++) boxM(B, M, x, 11.8 + k * 1.5, z * (Wd + 0.16), 5.1, 0.12, 0.04, slv2);
+    }
+    boxM(B, M, -3, 14.4, z * (Wd + 0.06), 4.6, 5.6, 0.08, slv2, 11);
+    for (const [x, y, r, c] of [[-5, 17.6, 1, wht], [-2.4, 17.6, 1, wht], [-0.4, 14.6, 0.7, C('#e8c14a')], [-3.6, 12.4, 1.5, CHROME], [-6, 14.6, 0.7, C('#e53935')]])
+      cylZ(B, M, x, y, z * (Wd + 0.3), r, 0.3, c, c, 10);
+    if (!dead) {
+      lamp(B, M, L - 0.1, 9.6, z * (Wd - 3.2), 1.5, 1.9, HEAD, true, true);
+      lamp(B, M, -L - 0.1, 9, z * (Wd - 2), 1.6, 1.2, v.brake ? BRAKE : TAIL, true, false);
+      boxM(B, M, L + 0.05, 13.6, z * 5, 0.12, 0.7, 1.1, sirenOn(v) && (G.time * 4) % 1 < 0.5 ? C('#ff2a2a') : C('#7a1010'), 2);
+    }
+  }
+  // 荷台
+  hexa(B, M, -L, 5.4, -Wd, Wd, -L, 5.4, -Wd, Wd, 6, 21.6, red, pf);
+  boxM(B, M, -14, 21.9, 0, 19, 0.35, Wd - 0.6, slv, 11);
+  for (const z of [-1, 1]) boxM(B, M, -14, 23, z * (Wd - 0.6), 19, 0.9, 0.35, slv2, 11);
+  // 屋根のはしご
+  for (const z of [4.4, 9]) beamX(B, M, -L + 1, 24.6, z, M, 4, 24.6, z, 0.5, slv, 11);
+  for (let i = 0; i < 9; i++) beamX(B, M, -30 + i * 4, 24.6, 4.4, M, -30 + i * 4, 24.6, 9, 0.32, slv, 11);
+  // ホースの束
+  for (const x of [-27, -20, -13]) cylZ(B, mulM(M, mulM(trM(x, 23.8, -7), rotX(Math.PI / 2, 0, 0))), 0, 0, 0, 2.7, 1.1, C('#e6dcc0'), C('#b9ad8a'), 12);
+  // 前のグリル・バンパー・後ろの手すり
+  boxM(B, M, L + 0.05, 9.4, 0, 0.12, 1.9, 6.4, blk);
+  for (let i = 0; i < 4; i++) boxM(B, M, L + 0.16, 8.1 + i * 0.9, 0, 0.1, 0.16, 6.2, CHROME, 11);
+  boxM(B, M, L + 0.8, 5.2, 0, 1.1, 1.5, Wd, wht);
+  boxM(B, M, L + 0.1, 13.4, 0, 0.12, 0.9, 3.2, C('#e8c14a'), 11);
+  boxM(B, M, -L - 0.9, 4.6, 0, 0.9, 0.4, Wd - 1, slv2);
+  boxM(B, M, -L - 0.12, 14, 0, 0.12, 6, Wd - 4, slv, 11);
+  if (!dead) lightBar(B, M, 20.5, 25.2, Wd - 0.6, v, dead);
+  // 放水砲：照準の向きへ回る
+  if (!dead) {
+    let T = mulM(M, mulM(trM(1.5, 22, 0), yawM(v.aimOff || 0, 0, 0, 0)));
+    cyl2(B, T);
+    T = mulM(T, rotZ(0.28 + clamp((v.aimP || 0) * 0.8, -0.2, 0.5), 0, 9));
+    beamX(B, T, -2, 9, 0, T, 9, 9, 0, 1.5, C('#c0c6cb'), 11);
+    beamX(B, T, 9, 9, 0, T, 13, 9, 0, 2.1, C('#2b2e33'), 5);
+    beamX(B, T, 12.6, 9, 0, T, 13.4, 9, 0, 2.4, C('#d4af37'), 11);
+  }
+}
+function cyl2(B, T) {
+  boxM(B, T, 0, 3.6, 0, 1.6, 3.8, 1.6, C('#8d959c'), 11);
+  boxM(B, T, 0, 8.2, 0, 2.3, 1.6, 2.1, C('#d3231f'), 11);
+}
+// 屋根の赤色灯
+function lightBar(B, M, x, y, Wd, v, dead) {
+  if (dead) return;
+  const on = sirenOn(v),
+    ph = (G.time * 3.2) % 1;
+  // 昇降機ベース＋キャリアフット
+  boxM(B, M, x, y + 0.45, 0, 2.3, 0.45, Wd - 2.2, C('#202328'), 11);
+  for (const z of [-1, 1]) boxM(B, M, x, y + 0.2, z * (Wd - 2.6), 2.5, 0.25, 0.55, C('#141619'));
+  const L1 = on && ph < 0.5,
+    L2 = on && ph >= 0.5;
+  // 左右プリズム赤色灯＋内部反射鏡
+  boxM(B, M, x, y + 1.5, -(Wd - 4.5), 1.95, 0.9, 2.4, L1 ? C('#ff1a1a') : C('#6e0606'), 2);
+  boxM(B, M, x, y + 1.5, Wd - 4.5, 1.95, 0.9, 2.4, L2 ? C('#ff1a1a') : C('#6e0606'), 2);
+  if (L1) boxM(B, M, x + 0.2, y + 1.5, -(Wd - 4.5), 1.1, 0.55, 1.3, C('#ffd6d6'), 2);
+  if (L2) boxM(B, M, x + 0.2, y + 1.5, Wd - 4.5, 1.1, 0.55, 1.3, C('#ffd6d6'), 2);
+  // 中央スピーカーユニット
+  boxM(B, M, x, y + 1.45, 0, 1.85, 0.85, 1.75, C('#cfd4da'), 11);
+  boxM(B, M, x + 1.88, y + 1.45, 0, 0.08, 0.62, 1.35, C('#1c1f24'));
+  if (on) {
+    const k = 0.5 + 0.5 * Math.cos(ph * 12.566);
+    const R_ = VIEW ? [VIEW[0], VIEW[4], VIEW[8]] : [1, 0, 0],
+      U_ = VIEW ? [VIEW[1], VIEW[5], VIEW[9]] : [0, 1, 0];
+    bill(ADD, ...xf(M, x, y + 2.1, -(Wd - 4.5)), 6 + k * 8, [1, 0.1, 0.08, 0.25 + 0.45 * (L1 ? 1 : 0.2)], 2, R_, U_);
+    bill(ADD, ...xf(M, x, y + 2.1, Wd - 4.5), 6 + k * 8, [1, 0.1, 0.08, 0.25 + 0.45 * (L2 ? 1 : 0.2)], 2, R_, U_);
+  }
 }
 
 // スクーター（原付：えんじ色の車体・風防・後ろの箱）の3Dモデル。乗っている自分つき
@@ -56755,7 +58129,8 @@ function siteRebuild3D(o) {
   if (!S || !ch) return;
   const nL = LAMPS.length;
   S.sb = new SB();
-  for (const q of S.os) siteBuild3D(S.sb, q);
+  for (const q of S.os) if (!q.fbHid) siteBuild3D(S.sb, q);
+    else if (q.fb) fbMesh(q.fb); // 燃えた拠点は専用のメッシュ
   LAMPS.length = nL; // 交番の赤い灯りは最初の分だけ（chunk.lamps は作り直さない）
   for (const b of ch.sbufs) {
     gl.deleteBuffer(b.vb);
@@ -56986,6 +58361,369 @@ function drawBdmg3D(vis) {
   }
 }
 
+// 3D：燃える建物・炎・煙（『東京119』から移植）
+// 元の建物は区画のメッシュの中にあるので、燃えた建物だけ三角形を消し（fbHide3D）、専用のメッシュ（fbMesh）で描き直す
+function fbRec(SBx, o) {
+  o._r = { l0: SBx.list.length - 1, n0: SBx.list[SBx.list.length - 1].ni, sb: SBx };
+}
+function fbRecEnd(SBx, o) {
+  const r = o._r,
+    out = [];
+  for (let l = r.l0; l < SBx.list.length; l++) {
+    const g = SBx.list[l],
+      a = l === r.l0 ? r.n0 : 0;
+    if (g.ni > a) out.push([g, a, g.ni]);
+  }
+  o._r = out;
+}
+// 区画を GPU へ送ったあと：頂点の入れ物の代わりに GPU のバッファを覚える
+function fbLink3D(map) {
+  for (const b of blocks)
+    for (const o of b.lmO ? [...b.blds, b.lmO] : b.blds)
+      if (Array.isArray(o._r)) {
+        o._r = o._r.map(e => [map.get(e[0]) || e[0], e[1], e[2]]);
+        if (o.fbHid) fbZero(o);
+      }
+  for (const f of FBS) fbMesh(f);
+}
+function fbZero(o) {
+  if (!gl || !Array.isArray(o._r)) return;
+  for (const [u, a, e] of o._r) {
+    if (!u || !u.ib) continue;
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, u.ib);
+    gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, a * 2, new Uint16Array(e - a));
+  }
+}
+function fbHide3D(f) {
+  if (!gl3ok) return;
+  for (const o of f.lm ? [f.o] : [f.o, ...f.ups]) {
+    o.fbHid = true;
+    if (o.site) siteRebuild3D(o);
+    else fbZero(o);
+  }
+  // 近くの細部（ベランダ・室外機など）も作り直す
+  const e = DETAIL.cache.get(f.b);
+  if (e) {
+    for (const q of [...e.bufs, ...(e.fine || [])]) {
+      gl.deleteBuffer(q.vb);
+      gl.deleteBuffer(q.ib);
+    }
+    DETAIL.cache.delete(f.b);
+  }
+  fbMesh(f);
+}
+const FB_CONC = C('#8d8a85'),
+  FB_BURN = C('#2a2523'),
+  FB_IN = C('#191614'),
+  FB_BAR = C('#5a3b2c'),
+  FB_RUB = [C('#7d7a74'), C('#6a665f'), C('#55514b'), C('#8e877a'), C('#3c3834')];
+function fbMesh(f) {
+  if (typeof gl === 'undefined' || !gl || !chunks.length) return;
+  const B = new SB(4096),
+    o = f.o,
+    nL = LAMPS.length;
+  if (f.lm) lmMesh(B, f);
+  else if (f.st < 2) {
+    if (o.site) buildSite3D(B, o);
+    else buildBld(B, o, f.b);
+    for (const q of f.ups) buildBld(B, q, f.b);
+    if (f.st === 1) fbHoles(B, f, 10);
+  } else if (f.st < 4 || f.sink > 0.03) fbRuin(B, f);
+  if (f.st >= 2 && (!f.lm || f.st >= 4)) fbRubble(B, f);
+  LAMPS.length = nL;
+  if (f.bufs)
+    for (const b of f.bufs) {
+      gl.deleteBuffer(b.vb);
+      gl.deleteBuffer(b.ib);
+    }
+  f.bufs = B.list.filter(g => g.ni).map(g => upload(g));
+}
+// 壁の穴と落ちた外壁
+function fbHoles(B, f, n) {
+  for (let i = 0; i < n; i++) {
+    const r = (fHash(f.seed, i) * f.nr) | 0,
+      k = (fHash(f.seed + 3, i) * f.nf) | 0;
+    if (!fbRowOn(f, r, k)) continue;
+    const p = f.P[r],
+      hw = p.hw * (0.3 + 0.35 * fHash(i, 5)),
+      hh = f.ch * (0.2 + 0.2 * fHash(i, 7)),
+      h = (k + 0.5) * f.ch,
+      tx = p.ay ? 1 : 0,
+      tz = p.ax ? 1 : 0;
+    boxA(B, p.x - tx * hw - tz * 0.5, h - hh, p.y - tz * hw - tx * 0.5, p.x + tx * hw + tz * 0.5, h + hh, p.y + tz * hw + tx * 0.5, FB_IN);
+    boxA(B, p.x - tx * hw * 1.15 - tz * 0.8, h - hh - 1.4, p.y - tz * hw * 1.15 - tx * 0.8, p.x + tx * hw * 1.15 + tz * 0.8, h - hh, p.y + tz * hw * 1.15 + tx * 0.8, FB_CONC);
+  }
+}
+function fbRuin(B, f) {
+  const o = f.o,
+    W0 = (o.x1 - o.x0) / f.nx,
+    D0 = (o.y1 - o.y0) / f.nz,
+    cm = f.c.reduce((a, v) => a + v, 0) / f.n,
+    wc = CS_(o.site ? siteWallC(o) : C(o.wall3), 1 - 0.62 * cm),
+    uv = [o.sty || 1, o.seed],
+    top = f.st === 4 ? f.H * 0.6 * f.sink : f.H,
+    lean = f.st === 4 ? (1 - f.sink) * 26 : f.st === 3 ? 4 : 0,
+    la = fHash(f.seed, 9) * 6.28,
+    lx = Math.cos(la) * lean,
+    lz = Math.sin(la) * lean;
+  for (let i = 0; i < f.nx; i++)
+    for (let j = 0; j < f.nz; j++) {
+      const q = f.st === 4 ? Math.min(1, 0.4 + 0.6 * fHash(f.seed + i, j)) : fbCol(f, i, j),
+        h = top * q,
+        x0 = o.x0 + i * W0,
+        z0 = o.y0 + j * D0;
+      if (h < 3) continue;
+      const k = h / f.H;
+      hexa(B, ID, x0, x0 + W0, z0, z0 + D0, x0 + lx * k, x0 + W0 + lx * k, z0 + lz * k, z0 + D0 + lz * k, 0, h, wc, h > 30 ? 1 : 0, FB_BURN, 0, uv);
+      // 崩れた階の床と、むき出しの柱・鉄筋
+      const up = Math.min(f.H, h + f.ch * 2.2);
+      const ho = fHash(i * 5 + f.seed, j * 3);
+      if (f.st < 4) {
+        boxA(B, x0 - 1 + lx * k, h, z0 - 1 + lz * k, x0 + W0 + 1 + lx * k, h + 1.6, z0 + D0 + 1 + lz * k, FB_CONC);
+        if (ho < 0.55 && up < f.H) {
+          boxA(B, x0 + 1, h, z0 + 1, x0 + 3.4, up, z0 + 3.4, FB_CONC);
+          boxA(B, x0 + W0 - 3.4, h, z0 + D0 - 3.4, x0 + W0 - 1, h + (up - h) * 0.6, z0 + D0 - 1, FB_CONC);
+          boxA(B, x0 + 1, h + f.ch, z0 + 1, x0 + W0 * 0.7, h + f.ch + 1.5, z0 + D0 * 0.6, FB_CONC);
+        }
+      }
+      for (let t = 0; t < 4; t++) {
+        const bx = x0 + W0 * fHash(t + i, j + 2) + lx * k,
+          bz = z0 + D0 * fHash(t + j, i + 4) + lz * k;
+        boxA(B, bx - 0.35, h, bz - 0.35, bx + 0.35, h + 4 + 11 * fHash(t, i + j), bz + 0.35, FB_BAR);
+      }
+    }
+  if (f.st < 4) fbHoles(B, f, f.st === 3 ? 26 : 18);
+}
+function fbRubble(B, f) {
+  const o = f.o,
+    hw = (o.x1 - o.x0) / 2,
+    hz = (o.y1 - o.y0) / 2,
+    all = f.st === 4,
+    k = all ? 1 - f.sink * 0.8 : 1,
+    n = all ? 90 : f.st === 3 ? 46 : 24,
+    mh = Math.min(26, 7 + f.H * 0.05) * k;
+  if (all) {
+    rectY(B, o.x0 - 4, o.y0 - 4, o.x1 + 4, o.y1 + 4, 1.2, FB_BURN);
+    for (let i = 0; i < 9; i++) {
+      const cx = o.cx + (fHash(i, f.seed) - 0.5) * hw * 1.1,
+        cz = o.cy + (fHash(i + 9, f.seed) - 0.5) * hz * 1.1,
+        r = Math.min(hw, hz) * (0.35 + 0.35 * fHash(i, 3));
+      hexa(B, yawM(fHash(i, 1) * 3, cx, 0, cz), -r, r, -r * 0.8, r * 0.8, -r * 0.25, r * 0.4, -r * 0.3, r * 0.2, 1, mh * (0.6 + 0.6 * fHash(i, 6)), FB_RUB[i % 5]);
+    }
+  }
+  for (let i = 0; i < n; i++) {
+    const a = fHash(f.seed, 100 + i) * 6.2832,
+      e = all ? Math.sqrt(fHash(f.seed, 200 + i)) * 1.25 : 1.02 + fHash(f.seed, 200 + i) * 0.3,
+      s = (1.6 + fHash(f.seed, 300 + i) * (all ? 7 : 4.5)) * (0.4 + 0.6 * k),
+      sq = all ? 1 : 1 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))),
+      x = o.cx + Math.cos(a) * hw * e * sq,
+      z = o.cy + Math.sin(a) * hz * e * sq,
+      y = all ? Math.max(0.8, mh * 0.75 * (1 - e)) : 0.8,
+      M = mulM(yawM(a * 3, x, y, z), rotZ((fHash(i, 8) - 0.5) * 0.9, 0, 0));
+    if (i % 7 === 0) boxM(B, M, 0, s * 0.2, 0, s * 2, 0.8, s * 1.3, FB_CONC); // 床の板
+    else if (i % 9 === 0) boxM(B, M, 0, s * 0.6, 0, s * 1.8, 0.35, 0.35, FB_BAR);
+    else hexa(B, M, -s, s, -s * 0.8, s * 0.8, -s * 0.5, s * 0.6, -s * 0.4, s * 0.5, 0, s * 0.9, FB_RUB[i % 5]);
+  }
+}
+function drawFireBld() {
+  for (const f of FBS) {
+    if (!f.bufs) continue;
+    const d = Math.hypot(f.o.cx - cam3.x, f.o.cy - cam3.z);
+    if (d < 4200) for (const b of f.bufs) drawBuf(b);
+  }
+}
+// 壁の面の四角（中心・面の向き・半幅・半高・壁からの浮き）
+function fbQuad(B, p, h, hw, hh, out, c, fl) {
+  const tx = p.ay ? 1 : 0,
+    tz = p.ax ? 1 : 0,
+    x = p.x + p.ax * out,
+    z = p.y + p.ay * out,
+    b = gb(B, 4, 6);
+  if (!b) return;
+  const n = b.nv;
+  b.vt(x - tx * hw, h - hh, z - tz * hw, c, 0, 0, fl);
+  b.vt(x + tx * hw, h - hh, z + tz * hw, c, 0, 0, fl);
+  b.vt(x + tx * hw, h + hh, z + tz * hw, c, 0, 0, fl);
+  b.vt(x - tx * hw, h + hh, z - tz * hw, c, 0, 0, fl);
+  b.q(n, n + 1, n + 2, n + 3);
+}
+// 炎の舌：根元はぼけ、まん中がふくらみ、先が細くちぎれる。外側は赤橙、芯だけ明るい
+function flame(x, y, z, w, h, sd, R_, q, out) {
+  const t = G.time * (2 + sd) + sd * 40,
+    N = 6,
+    cyc = (t * 0.55) % 1, // 先がちぎれて伸び直す
+    hh = h * (0.72 + 0.42 * Math.sin(cyc * Math.PI)),
+    b = gb(ALP, (N + 1) * 3, N * 12);
+  if (!b) return;
+  const n = b.nv,
+    A = Math.min(1, q * 1.9);
+  for (let i = 0; i <= N; i++) {
+    const u = i / N,
+      sway = (Math.sin(t * 1.9 + u * 4.5) * 0.42 + Math.sin(t * 3.7 + u * 8 + sd * 9) * 0.2) * w * u,
+      ww = w * Math.sin(Math.PI * Math.pow(0.16 + u * 0.84, 0.72)) * (0.86 + 0.26 * Math.sin(t * 3.1 + u * 7 + sd * 5)) + 0.15,
+      yy = y + hh * u,
+      ox = x + R_[0] * sway + FWX * u * hh * 0.5 + out[0] * u * 4,
+      oz = z + R_[2] * sway + FWY * u * hh * 0.5 + out[1] * u * 4,
+      a = A * Math.min(1, u * 5 + 0.12) * Math.pow(1 - u, 0.55),
+      co = u < 0.3 ? [1, 0.7, 0.2, a * 0.95] : u < 0.62 ? [1, 0.43, 0.06, a * 0.88] : [0.82, 0.17, 0.03, a * 0.66];
+    b.vt(ox - R_[0] * ww, yy, oz - R_[2] * ww, [0.85, 0.16, 0.02, 0], 0, 0, 2);
+    b.vt(ox, yy, oz, co, 0, 0, 2);
+    b.vt(ox + R_[0] * ww, yy, oz + R_[2] * ww, [0.85, 0.16, 0.02, 0], 0, 0, 2);
+  }
+  for (let i = 0; i < N; i++)
+    for (const e of [0, 1]) {
+      const a = i * 3 + e;
+      b.q(n + a, n + a + 1, n + a + 4, n + a + 3);
+    }
+  const b2 = gb(ADD, 9, 24);
+  if (b2) bill(ADD, x + out[0] * 2, y + hh * 0.22, z + out[1] * 2, w * 0.95, [1, 0.45, 0.08, 0.2 * A], 2, R_, [0, 1, 0]);
+}
+let FWX = 0,
+  FWY = 0;
+function drawFire3D(R_, U_, vis) {
+  const wx = Math.cos(FIRE.wind.a) * FIRE.wind.s,
+    wy = Math.sin(FIRE.wind.a) * FIRE.wind.s,
+    dt = Math.min(4, Math.max(0, G.time - (FIRE.drT || G.time))),
+    low = G.q === 'low';
+  FIRE.drT = G.time;
+  FWX = wx * 0.6;
+  FWY = wy * 0.6;
+  for (const f of FBS) {
+    const o = f.o,
+      dc = Math.hypot(o.cx - cam3.x, o.cy - cam3.z);
+    if (dc > 2600) continue;
+    const seen = vis(o.cx, o.cy, 2700) >= 0 || dc < 260,
+      hot = [];
+    if (f.st < 4)
+      for (let r = 0; r < f.nr; r++) {
+        for (let k = 0; k < f.nf; k++) {
+          const i = k * f.nr + r,
+            p = f.PK[i],
+            face = (cam3.x - p.x) * p.ax + (cam3.z - p.y) * p.ay > 0,
+            q = f.q[i],
+            c = f.c[i];
+          if (q > 0.05) hot.push([r, k, q]);
+          if (!seen || !face || (c < 0.04 && q <= 0) || !fbRowOn(f, r, k)) continue;
+          const h = (k + 0.5) * f.ch,
+            hh = f.ch / 2;
+          if (dc < 1500 && c > 0.04 && !(f.lm && f.lm.lat)) {
+            // すす：壁の黒ずみと、割れて黒くなった窓
+            fbQuad(ALP, p, h, p.hw, hh, 0.7, [0.05, 0.045, 0.04, 0.12 + c * 0.66], 0);
+            if (c > 0.3) for (const s of p.hw > 9 ? [-0.5, 0.5] : [0]) {
+              const e = Object.assign({}, p);
+              if (p.ay) e.x += s * p.hw;
+              else e.y += s * p.hw;
+              fbQuad(ALP, e, h, p.hw * (p.hw > 9 ? 0.32 : 0.6), hh * 0.55, 0.9, [0.01, 0.01, 0.01, 0.9], 0);
+            }
+          }
+          if (q > 0.05) {
+            const fk = 0.75 + 0.25 * Math.sin(G.time * 13 + i * 3.7);
+            // 窓の中の明かり
+            fbQuad(ADD, p, h, p.hw * 0.62, hh * 0.6, 1.1, [1, 0.36, 0.06, 0.26 * q * fk], 2);
+            const m = low || dc > 900 ? 1 : 2,
+              tx = p.ay ? 1 : 0,
+              tz = p.ax ? 1 : 0;
+            for (let t = 0; t < m; t++) {
+              const u = (fHash(i, t) - 0.5) * p.hw * (m > 1 ? 1.1 : 0.5) + (m > 1 ? (t - 0.5) * p.hw : 0);
+              flame(p.x + p.ax * 2.2 + tx * u, h - hh * (0.75 - 0.5 * fHash(i, t + 13)), p.y + p.ay * 2.2 + tz * u, p.hw * (0.34 + 0.38 * q) * (0.7 + 0.7 * fHash(i, t + 8)) * (m > 1 ? 1 : 1.5), f.ch * (0.55 + 1.25 * q) * (0.7 + 0.75 * fHash(i, t + 11)) * (f.flash > 0 ? 1.35 : 1) * (0.85 + 0.3 * fHash(i, t + 5)), fHash(i, t + 2), R_, q, [p.ax, p.ay]);
+            }
+          }
+        }
+      }
+    // 屋根の火
+    if (seen && f.st < 4 && hot.length && !f.lm) {
+      const top = [];
+      for (const e of hot) if (e[1] === f.nf - 1 && e[2] > 0.3) top.push(e);
+      const n = Math.min(low ? 5 : 12, top.length);
+      for (let i = 0; i < n; i++) {
+        const e = top[i % top.length],
+          p = f.P[e[0]],
+          x = lerp(p.x, o.cx, 0.15 + 0.6 * fHash(i, 1)),
+          z = lerp(p.y, o.cy, 0.15 + 0.6 * fHash(i, 2));
+        flame(x, fbTop(f) * (f.st >= 2 ? 0.8 : 1), z, 9 + 7 * e[2], 26 + 30 * e[2], fHash(i, 3), R_, e[2], [0, 0]);
+      }
+    }
+    // 煙：燃えている区画から立ちのぼり、風に流れる
+    const want = f.st >= 4 ? (f.sinkT < 60 ? 7 : 0) : hot.length ? Math.min(low ? 26 : 54, 10 + hot.length * 0.9) : 0;
+    while (f.puffs.length < want) f.puffs.push({ t: 99, m: 1 });
+    for (let i = f.puffs.length - 1; i >= 0; i--) {
+      const s = f.puffs[i];
+      s.t += dt;
+      if (s.t > s.m) {
+        if (i >= want || (!hot.length && f.st < 4)) {
+          f.puffs.splice(i, 1);
+          continue;
+        }
+        let e = null;
+        if (hot.length) {
+          e = hot[(RR() * hot.length) | 0];
+          const e2 = hot[(RR() * hot.length) | 0];
+          if (e2[1] > e[1]) e = e2;
+        }
+        const p = e ? f.PK[e[1] * f.nr + e[0]] : { x: o.x0 + RR() * (o.x1 - o.x0), y: o.y0 + RR() * (o.y1 - o.y0), ax: 0, ay: 0 };
+        const fresh = s.t > 50;
+        Object.assign(s, { x: p.x + p.ax * 5, y: p.y + p.ay * 5, h: e ? (e[1] + 0.8) * f.ch : 6, m: 6 + RR() * 4, q: e ? e[2] : 0.15, v: 34 + RR() * 22, g: RR(), t: 0 });
+        if (fresh) s.t = RR() * s.m * 0.4;
+      }
+      if (!seen && dc > 700) continue;
+      const u = s.t / s.m,
+        w = 26 + s.t * 12,
+        x = s.x + wx * s.t * w,
+        z = s.y + wy * s.t * w,
+        y = s.h + s.v * s.t * (1 - u * 0.25),
+        g = 0.1 + 0.13 * s.g + 0.2 * u;
+      bill(ALP, x, y, z, (8 + 11 * s.q) * (1 + u * 4.4), [g, g * 0.96, g * 0.93, Math.min(1, u * 9) * Math.pow(1 - u, 1.1) * (0.6 + 0.35 * s.q)], 4, R_, U_);
+    }
+    if (seen && f.lit && (G.tod > 0 || G.weather === 'rain')) fan(ADD, o.cx, o.cy, 0.6, 130 + f.burn * 170, [1, 0.42, 0.1, 0.1 + 0.3 * f.burn], 2, 18);
+  }
+  // 消防車の放水：屋根の放水砲から弧を描く水
+  for (const t of FT) {
+    if (t.st !== 'on' || !t.cell || vis(t.v.x, t.v.y, 1200) < 0) continue;
+    const v = t.v,
+      c = t.cell,
+      x0 = v.x + Math.cos(v.a) * 2,
+      y0 = v.y + Math.sin(v.a) * 2,
+      up = 16 + hyp(c.x - x0, c.y - y0) * 0.12,
+      at = u => [lerp(x0, c.x, u), lerp(32, c.h, u) + Math.sin(u * Math.PI) * up, lerp(y0, c.y, u)];
+    let a = at(0);
+    for (let i = 1; i <= 12; i++) {
+      const b = at(i / 12);
+      beam(ALP, a[0], a[1], a[2], b[0], b[1], b[2], 0.35 + i * 0.09, [0.86, 0.95, 1, 0.42 + 0.12 * Math.sin(G.time * 30 + i * 2)], 2);
+      a = b;
+    }
+    for (let i = 0; i < 3; i++) bill(ALP, c.x + (RR() - 0.5) * 14, c.h + (RR() - 0.5) * 12, c.y + (RR() - 0.5) * 14, 7 + RR() * 7, [0.92, 0.97, 1, 0.28], 4, R_, U_);
+  }
+  for (const j of JETS) {
+    const u = j.t / j.m;
+    bill(ALP, j.x, j.h, j.y, j.s * (0.6 + u * 1.6), [1, 0.6 - u * 0.4, 0.12, (1 - u) * 0.8], 2, R_, U_);
+    bill(ADD, j.x, j.h, j.y, j.s * (0.4 + u), [1, 0.55, 0.15, (1 - u) * 0.7], 2, R_, U_);
+  }
+}
+// 炎の明かり（近くの道や壁を照らす）
+function fireLights(add) {
+  for (const f of FBS) {
+    if (!f.lit) continue;
+    let bx = 0,
+      by = 0,
+      bh = 0,
+      s = 0;
+    for (let r = 0; r < f.nr; r++)
+      for (let k = 0; k < f.nf; k++) {
+        const q = f.q[k * f.nr + r];
+        if (q <= 0) continue;
+        const p = f.PK[k * f.nr + r],
+          w = q * ((cam3.x - p.x) * p.ax + (cam3.z - p.y) * p.ay > 0 ? 1 : 0.15);
+        bx += (p.x + p.ax * 24) * w;
+        by += (p.y + p.ay * 24) * w;
+        bh += (k + 0.5) * f.ch * w;
+        s += w;
+      }
+    if (s < 0.05) continue;
+    const e = (0.5 + Math.min(0.75, s * 0.05)) * (0.85 + 0.15 * Math.sin(G.time * 11 + f.seed));
+    add(bx / s, Math.min(60, bh / s), by / s, 170 + Math.min(230, s * 14), 1.35 * e, 0.5 * e, 0.12 * e, 7);
+  }
+}
+
 // 3D：靖国神社（九段）。東の通りに面した鋼の大鳥居、石畳の参道と灯籠、青銅の第二鳥居、拝殿（銅板の緑の屋根・白い幕）
 // 手続き生成の静的モデル（紋章・旗は描かない）
 function torii3D(B, M, v, hw, H, col, r) {
@@ -57131,6 +58869,7 @@ function gatherLights(T) {
     }
     cand[i] = e;
   };
+  fireLights(add);
   // イージス艦 VLS 発射炎・トマホーク推進炎・分離ブースターの動的ポイントライト
   if (typeof AEGIS !== 'undefined') {
     if (AEGIS.vlsFx) {
@@ -60069,6 +61808,9 @@ function guidePlay() {
     `<b>⚔敵勢力どうしの抗争</b>（8人対8人・同時に${YB.warMax}つまで）：割って入って両方倒せば拠点をいただける。放っておくとどちらかが勝ち、拠点の持ち主が変わる`,
     `<b>🛡シマの防衛</b>：自分の拠点が攻められたら${YB.defT}秒以内に駆けつける。間に合わないと奪われる（本部は落ちないが所持金の${YB.homeLoss * 100}%を失う）。<b>治安が低い地区ほど狙われやすい</b>`,
     `<b>🚔警察署へのカチコミ</b>：勝つと${Math.round(YB.quietT / 60)}分間その地区に警察が来ない。ただし治安が大きく下がり、手配度も上がる`,
+    '<b>🔥建物の炎上と倒壊</b>：ロケットランチャー・戦車の主砲・ヘリのミサイル・トマホークなどが当たると、壁が壊れて出火する。火は上の階と隣のビルへ広がり、崩落→半壊→<b>倒壊</b>。近くにいる者は敵も堅気も下敷きになり、1棟倒すごとに手配度が上がる。壊れた街は次の出陣で元に戻る',
+    `<b>🏚拠点を壊す</b>：<b>警察署</b>は倒壊すると、引き上げるまでその地区に警察の応援が来ない（手配度は★5・治安も大きく下がる）。<b>警視庁本部</b>は半壊で${Math.round(YR.hqT / 60)}分間、全地区で応援が${YR.late}秒遅れる。<b>敵の拠点</b>は崩れるたびに守りが1人減り、半壊で加勢も止まる。奪った後は<b>修理</b>（拠点のタブ・${yen(YR.fix.kb[2])}〜${yen(YR.fix.hq[3])}）するまで、みかじめ料が半分`,
+    `<b>🚒消防車</b>：火事が続くと消しに来る（${YR.ft.max}台まで）。壊すと手配度が上がる`,
     `<b>💴みかじめ料</b>：1分ごとに拠点の数だけ入る（小拠点${yen(YB.income.kb)}・本部${yen(YB.income.hq)}。治安が悪いと減る）。舎弟が多いほど少し増える`,
     '<b>👊シメる</b>：しびれた・弱った（HP25%以下）・倒れた相手に近づいてアクション。金を巻き上げ、ときどき<b>舎弟</b>になる',
     '<b>小さなシノギ</b>（黄色い印）：<b>🍺店でモメる客</b>をなだめる・<b>🥊ケンカ</b>の仲裁・<b>👜縄張り荒らし</b>を追って捕まえる・<b>💸借金の取り立て</b>（車でクラクションを鳴らして後ろにつく）・<b>🚗夜逃げ車の追跡</b>',
@@ -60098,18 +61840,18 @@ function guideClan() {
       ...Object.keys(JOBS).map(k => `<b>${JOBS[k].ic}${JOBS[k].n}</b>：${JOBS[k].d}`),
       '<b>🎲賭場</b>：丁半。勝ち負けは所持金だけに効き、ランクの金には入らない',
       `<b>🚨ガサ入れ</b>：手配度★${YB.heatMax}が${YZ.raid.need}秒続くと、自分の拠点に警察のガサ入れ。「守る／組員を逃がす（金庫の${Math.round(YZ.raid.seize * 100)}%没収）／賄賂」の三択`,
-      `<b>🔐金庫と護送</b>：みかじめの${Math.round(YZ.vault.rate * 100)}%は各拠点の金庫へ。${yen(YZ.vault.min)}以上溜まったら金庫タブから<b>護送</b>シノギで本部へ運ぶ（手間賃+${Math.round(YZ.vault.bonus * 100)}%。金が多いほど襲われやすく、失敗すると半分失う）`,
+      `<b>🔐金庫と護送</b>：みかじめの${Math.round(YZ.vault.rate * 100)}%は各拠点の金庫へ。${yen(YZ.vault.min)}以上溜まったら、その拠点の窓口の金庫タブから<b>護送</b>シノギで本部へ運ぶ（本部の分はそのまま入る。手間賃+${Math.round(YZ.vault.bonus * 100)}%。金が多いほど襲われやすく、失敗すると半分失う）`,
       `<b>✦拠点の固有効果</b>：地区ごとに特典（秋葉原＝改造費2割引、銀座＝フロント収入+25%、浅草＝見回り2倍、豊洲＝地区内で車の傷が直る、その他＝みかじめ+5%）。拠点タブで確認できる`,
       `<b>🤝仁義メーター</b>：地区ごとの店の信頼（0〜100）。見回り・用心棒で上がり、乱暴な取り立てで下がる。高いとみかじめが増え（最大+20%）、その地区の拠点が襲われる時は知らせが${YZ.trust.warn}秒早く届く`,
-      `<b>特性と絆</b>：名のある組員には特性（鉄砲玉／交渉人／用心深い／頑丈）。一緒に戦うと忠誠が上がり、${YZ.bond.linkLoy}以上で<b>連携技</b>（乱闘でときどき同時に殴りかかる）。戦いの節目では絆エピソードも`,
+      `<b>特性と絆</b>：名のある組員には特性が1つずつ（${TRAITS.map(t => t.n).join('／')}）。乱闘に連れて行く<b>出陣メンバー</b>（ランクで${YZ.team[0]}〜${YZ.team[3]}人）を組員のタブで選ぶ。特性が効くのは出陣している人だけで、「用心深い」は留守番で拠点を守る。一緒に戦うと忠誠が上がり、${YZ.bond.linkLoy}以上で<b>連携技</b>（乱闘でときどき同時に殴りかかる）。戦いの節目では絆エピソードも`,
       seasonNm() ? `<b>季節</b>：いまは${seasonNm()}` : '<b>季節</b>：正月は取り立てが難しく、夏祭りは見回りの報酬増、年末は警察の警戒が強い（実日付）',
       '<b>🏴抗争年表・🏅称号</b>：帳簿のタブで、拠点の奪い合いの歴史と、実績の称号を見られる',
-      `<b>🔥全面抗争</b>：二代目で東西決戦を制すると解放（組員のタブ）。敵が強化され、手打ち不可の挑戦モード`
+      `<b>🔥全面抗争</b>：二代目で東西決戦を制すると解放（組員のタブ）。9勢力が復活し、波のように同時に攻めてくる。東京をもう一度まとめれば${yen(YZ.zen.win)}。手打ち不可`
     ]) +
     '<div class="gsub">下っ端への指示（応援ボタンを長押し・キー4〜7・パッドは十字→を長押し）</div>' +
     gTable(['指示', '動き'], Object.keys(ORDS).map(k => gRow(`${ORDS[k].ic} <b>${ORDS[k].n}</b>`, ORDS[k].d))) +
     '<div class="gsub">組長との戦い（本部へのカチコミ・大規模の抗争）</div>' +
-    gList(['地面に<b>赤い輪</b>が出たら、中の円がふちに届く前に外へ逃げる。輪の外なら無傷', `輪を避け切ると<b>⚡見切り</b>：${YZ.counter.win}秒ほどのあいだ組長への次の一撃が${YZ.counter.mul}倍になり、下っ端の士気も上がる`, '動きながら撃ち続けるのが近道。体力半分からはスタンガンが効く']) +
+    gList(['地面に<b>赤い輪</b>が出たら、中の円がふちに届く前に外へ逃げる。輪の外なら無傷', `輪の中から逃げ切ると<b>⚡見切り</b>（1回の技につき1度）：${YZ.counter.win}秒ほどのあいだ組長への次の一撃が${YZ.counter.mul}倍になり、下っ端の士気も上がる`, '動きながら撃ち続けるのが近道。体力半分からはスタンガンが効く']) +
     gTable(['組長', '必殺技'], ['raimon', 'ginsei', 'maru', 'kabuki', 'fukuro', 'akiba', 'kokuryu', 'cross', 'tokuryu'].map(f => gRow(`<b style="color:${FAC[f].col}">${BOSS[f].n}</b><br><small>${BOSS[f].ttl}</small>`, BOSS[f].spn))) +
     '<div class="gsub">東京統一のあと</div>' +
     gList([
@@ -60670,26 +62412,67 @@ function v4Init() {
   if (YK.raidT == null) YK.raidT = 0;
   if (YK.gasaBase === undefined) YK.gasaBase = null;
   if (YK.zen == null) YK.zen = 0;
+  if (!YK.ttl) YK.ttl = {};
   for (const c of YK.crew || []) crewFix(c);
 }
+// 特性は1人1つ。ほかの組員と重ならない物から順に決まり、名前を変えても変わらない
 function crewFix(c) {
-  if (!c.trait) c.trait = ['gun', 'neg', 'guard', 'tough'][(CREW_NM.indexOf(c.n) + 3) % 4]; // 名前で決定的に（TRAITS の初期化前でも安全なよう id を直接引く）
+  const L = YK.crew || [],
+    at = L.indexOf(c),
+    dup = c.trait && !c.t5 && L.some((q, i) => q !== c && q.trait === c.trait && (at < 0 || i < at));
+  if (!c.trait || dup) c.trait = TRAIT_IDS.find(t => !L.some(q => q !== c && q.trait === t)) || TRAIT_IDS[Math.max(0, at) % TRAIT_IDS.length];
+  c.t5 = 1;
+  if (c.eps == null) c.eps = (YK.epsSeen && YK.epsSeen[c.n]) || 0;
+  if (c.idle == null) c.idle = 0;
   if (c.war == null) c.war = 0;
   if (c.loy == null) c.loy = YZ.bond.loy0;
-  if (c.lastWar == null) c.lastWar = 0;
 }
 // ===== 組員の特性（9）
 const TRAITS = [
   { id: 'gun', n: '鉄砲玉', d: `攻撃+${Math.round((YZ.trait.gunDmg - 1) * 100)}%` },
-  { id: 'neg', n: '交渉人', d: `手打ち${Math.round(YZ.trait.negOff * 10)}割引・債権回収+${Math.round((YZ.trait.negSaiken - 1) * 100)}%` },
-  { id: 'guard', n: '用心深い', d: `留守の守り+${Math.round(YZ.trait.guardHold * 100)}%・防衛の加勢+1` },
-  { id: 'tough', n: '頑丈', d: `体力+${Math.round((YZ.trait.toughHp - 1) * 100)}%` }
+  { id: 'neg', n: '交渉人', d: `手打ち${Math.round((1 - YZ.trait.negOff) * 10)}割引・債権回収+${Math.round((YZ.trait.negSaiken - 1) * 100)}%` },
+  { id: 'guard', n: '用心深い', d: `留守番の時に全拠点の守り+${Math.round(YZ.trait.guardHold * 100)}%。出陣なら防衛の加勢+1` },
+  { id: 'tough', n: '頑丈', d: `体力+${Math.round((YZ.trait.toughHp - 1) * 100)}%` },
+  { id: 'med', n: '手当て上手', d: `倒れた味方が${Math.round((1 - YZ.medDown) * 10)}割早く起き上がる` },
+  { id: 'eye', n: '目利き', d: `乱闘の賞金+${Math.round((YZ.eyeWin - 1) * 100)}%` },
+  { id: 'drv', n: '運転上手', d: `護送で襲われる確率が半分・車の傷−${Math.round((1 - YZ.drv.dmg) * 100)}%` },
+  { id: 'face', n: '顔が広い', d: `仁義の上がり方が${YZ.faceTrust}倍` }
 ];
 function traitOf(c) {
   return c && c.trait ? TRAITS.find(t => t.id === c.trait) : null;
 }
+// ===== 出陣メンバー（第5版）：特性が効くのは出陣している組員だけ（用心深いは留守番でも効く）
+function teamMax() {
+  return Math.min(YZ.team[YK.rank], (YK.crew || []).length);
+}
+function teamList() {
+  const L = YK.crew || [];
+  if (L.length && !L.some(c => c.on != null)) L.forEach((c, i) => (c.on = i < YZ.team[YK.rank])); // はじめは上から順
+  let T = L.filter(c => c.on);
+  if (T.length > teamMax()) T = T.slice(0, teamMax());
+  return T;
+}
+function teamSet(c) {
+  const T = teamList();
+  if (T.includes(c)) {
+    c.on = false;
+    ykSave();
+    return true;
+  }
+  if (T.length >= teamMax()) {
+    showMsg(`👊 出陣できるのは${teamMax()}人まで（だれかを留守番にしてから）`, 2);
+    return false;
+  }
+  for (const q of YK.crew) q.on = T.includes(q) || q === c;
+  ykSave();
+  return true;
+}
 function crewHasTrait(id) {
-  return (YK.crew || []).some(c => c.trait === id);
+  return teamList().some(c => c.trait === id);
+}
+function restHasTrait(id) {
+  const T = teamList();
+  return (YK.crew || []).some(c => c.trait === id && !T.includes(c));
 }
 // ===== 季節・行事（8）：実日付で決まる
 function seasonK() {
@@ -60718,6 +62501,7 @@ function trustAt(x, y) {
 function trustAdd(x, y, v) {
   v4Init();
   const n = distAt(x, y).n;
+  if (v > 0 && crewHasTrait('face')) v *= YZ.faceTrust; // 顔が広い
   YK.trust[n] = clamp((YK.trust[n] == null ? YZ.trust.start : YK.trust[n]) + v, 0, 100);
 }
 function trustMul(x, y) {
@@ -60760,21 +62544,34 @@ const TITLES = [
   { n: '👑 東京の顔役', d: '敵の拠点をすべて奪う', ok: () => takenN() >= TAKE_ALL },
   { n: '⚔ 組長殺し', d: '組長を3人倒す', ok: () => YK.bossWin >= 3 },
   { n: '🩸 無傷の組長殺し', d: '傷ひとつ負わず組長を倒す', ok: () => YK.bossFlaw >= 1 },
-  { n: '🕊 鉄の組長', d: '病院送りにならずに東京統一', ok: () => !!YK.unified && !(G.totals && G.totals.kia) },
+  { n: '🕊 鉄の組長', d: '病院送りにならずに東京統一', ok: () => !!YK.unified && !YK.hospN },
   { n: '🎖 救国の侠客', d: '首都防衛を成し遂げる', ok: () => !!((G.totals && G.totals.def) || 0) },
   { n: '🌊 東西の覇者', d: '浪花連合との決戦に勝つ', ok: () => YK.kan === 2 },
   { n: '🎌 二代目の器', d: '二代目を継ぐ', ok: () => (YK.ng || 0) >= 1 },
-  { n: '🔥 全面抗争の勝者', d: '全面抗争モードで拠点を奪う', ok: () => (YK.zenCap || 0) >= 1 }
+  { n: '🔥 全面抗争の勝者', d: '全面抗争を制する', ok: () => (YK.zenWin || 0) >= 1 }
 ];
 function titlesGot() {
   v4Init();
   return TITLES.filter(t => {
-    try {
-      return t.ok();
-    } catch (e) {
-      return false;
-    }
+    if (YK.ttl[t.n]) return true; // 一度取った称号は消えない（二代目でも残る）
+    return t.ok();
   });
+}
+// 取った称号を記録する。quiet でなければ知らせる
+function titleTick(quiet) {
+  for (const t of TITLES) {
+    if (YK.ttl[t.n] || !t.ok()) continue;
+    YK.ttl[t.n] = Date.now();
+    ykSave();
+    if (quiet) continue;
+    SND.fanfare();
+    showBanner('🏅 称号を獲得', `${t.n}（${t.d}）`, '#ffd54f', 'gold');
+    return; // 1回に1つずつ
+  }
+}
+// 場面（ガサ入れ・絆・物語）を出してよい時か：乱闘・シノギ・国家非常事態・厳戒令・管制室・空の上では出さない
+function sceneOK() {
+  return !SC.on && !G.paused && !OF.dead && G.started && !G.ended && !ctrlBusy() && !heliAir() && !INVASION.on && !MARTIAL.on && !engaged(false) && !JOB && !(YK.uniT > 0) && !INC.some(i => i.kind && !i.done && i.arrived);
 }
 // ===== 全面抗争（13）
 function zenUnlocked() {
@@ -60783,13 +62580,68 @@ function zenUnlocked() {
 function zenSet(on) {
   v4Init();
   YK.zen = on ? 1 : 0;
+  YK.zenWv = 0;
   if (on) {
+    // 9勢力が元のシマごと復活。手元に残るのは本部と、本部に近い小拠点だけ（強化は残り、置いていた舎弟は手元に戻る）
     YK.truce = {};
-    chronAdd('🔥 全面抗争を始めた（手打ち不可・敵は強化）');
-    showBanner('🔥 全面抗争', '全勢力が敵に回る。手打ちはできない', '#ff5252');
+    YK.fallen = {};
+    const kb = BASES.filter(b => b.k === 'kb' && baseOwner(b) === 'me').sort((a, b) => hyp(a.x - HOME.x, a.y - HOME.y) - hyp(b.x - HOME.x, b.y - HOME.y)),
+      keep = new Set([...kb.filter(b => b.fac0 === 'me'), ...kb.filter(b => b.fac0 !== 'me').slice(0, YZ.zen.keep)]);
+    for (const b of BASES) {
+      if (b.k === 'home' || keep.has(b) || b.fac0 === 'me') continue;
+      delete YK.guard[b.id];
+      baseSet(b, b.fac0, true);
+    }
+    YT.zw = YZ.zen.first;
+    chronAdd(`🔥 全面抗争を始めた（${(YK.zenWin || 0) + 1}回目）`);
+    showBanner('🔥 全面抗争', '9勢力が一斉に決起。東京をもう一度まとめろ', '#ff5252');
+    showMsg(`🔥 残った拠点は${takenN() + 1}か所。波のように攻めてくる。舎弟を守りに置き、敵の本部を落とせ`, 5);
     SND.alarm();
-  } else showMsg('🔥 全面抗争を終えた', 2.4);
+  } else showMsg('🔥 全面抗争を終えた。奪われたシマは、いつでも取り返せる', 3);
   ykSave();
+}
+// 毎秒：波のように、別々の勢力が別々の拠点へ同時に攻めてくる。拠点をすべて取り返せば勝ち
+function zenTick() {
+  if (!YK.zen) return;
+  if (takenN() >= TAKE_ALL) {
+    YK.zen = 0;
+    YK.zenWin = (YK.zenWin || 0) + 1;
+    addScore(YZ.zen.win);
+    chronAdd(`👑 全面抗争を制した（${YK.zenWin}回目）`);
+    ykSave();
+    SND.fanfare();
+    showBanner('👑 全面抗争 制覇', `9勢力をねじ伏せた　+${yen(YZ.zen.win)}`, '#ffd54f', 'gold');
+    hlSnap('zen', `👑 ${FAC.me.n}が全面抗争を制する`, 12);
+    return;
+  }
+  YT.zw = (YT.zw ?? YZ.zen.first) - 1;
+  if (YT.zw > 0) return;
+  YT.zw = lerp(YZ.zen.wave[0], YZ.zen.wave[1], RR());
+  zenWave();
+}
+function zenWave() {
+  const n = YZ.zen.n + (takenN() >= YZ.zen.big ? 1 : 0),
+    facs = aliveFacs().sort(() => RR() - 0.5),
+    used = INC.filter(i => i.kind === 'def' && !i.done).map(i => i.base),
+    hit = [];
+  for (let t = 0; t < 12 && hit.length < n && facs.length; t++) {
+    const b = pickDefBase();
+    if (!b || used.includes(b)) continue;
+    const inc = startDef({ base: b, main: facs[0], size: 'mid', quiet: 1 });
+    if (!inc) continue;
+    facs.shift();
+    used.push(b);
+    hit.push(inc);
+  }
+  if (!hit.length) {
+    YT.zw = 15;
+    return 0;
+  }
+  YK.zenWv = (YK.zenWv || 0) + 1;
+  SND.alarm();
+  showBanner(`🔥 第${YK.zenWv}波`, hit.map(i => `${baseName(i.base)}←${facS(i.facs[0])}`).join('・'), '#ff5252');
+  showMsg(`🔥 ${hit.length}か所が同時に攻められている！ 手の回らない所は、置いた舎弟が頼りだ`, 4);
+  return hit.length;
 }
 // ===== ガサ入れ（2）
 function raidTarget() {
@@ -60836,7 +62688,7 @@ function raidEvent() {
     null,
     [
       {
-        t: '🛡 金庫を守る（押し入った捜査員たちと戦う）',
+        t: '🛡 金庫を守って戦う',
         f: () => {
           showMsg(`🛡 ${baseName(b)}を守り抜け！ 勝てば金庫は無事で、手配も下がる`, 3.4);
           const inc = startDef({ base: b, main: 'police', gasa: 1 });
@@ -60850,7 +62702,7 @@ function raidEvent() {
         }
       },
       {
-        t: `🏃 組員を逃がす（金庫の${Math.round(YZ.raid.seize * 100)}%を没収・手配度ダウン）`,
+        t: `🏃 逃がす（金庫の${Math.round(YZ.raid.seize * 100)}%没収・手配−${YZ.raid.heatOff}）`,
         f: () => {
           const lost = Math.round((YK.vault[b.id] || 0) * YZ.raid.seize);
           if (lost) YK.vault[b.id] -= lost;
@@ -60861,7 +62713,7 @@ function raidEvent() {
         }
       },
       {
-        t: `💴 賄賂で見逃してもらう（${yen(cost)}・手配度★1に）`,
+        t: `💴 賄賂${yen(cost)}（手配★1に）`,
         f: () => {
           if (YK.cash < cost) {
             const lost = Math.round((YK.vault[b.id] || 0) * YZ.raid.seize);
@@ -60885,7 +62737,7 @@ function vaultAccrue(total) {
   v4Init();
   let put = 0;
   for (const b of BASES) {
-    if (baseOwner(b) !== 'me') continue;
+    if (baseOwner(b) !== 'me' || b.k === 'home') continue; // 本部の分はそのまま入る
     const share = YB.income[b.k] * (1 + bLv(b) * YE.lvInc) * (0.4 + 0.6 * (dsecAt(b.x, b.y) / 100));
     const v = Math.round(share * YZ.vault.rate);
     if (v > 0) {
@@ -60904,12 +62756,12 @@ function vaultTotal() {
 // ===== 絆エピソード（10）
 let bondT = 20;
 function bondCheck() {
-  if (SC.on || G.paused || INC.some(i => i.kind && !i.done && i.arrived)) return;
+  if (!sceneOK()) return;
   for (const c of YK.crew) {
     crewFix(c);
-    const idx = YK.epsSeen[c.n] || 0;
+    const idx = c.eps || 0;
     if (idx >= YZ.bond.eps.length || c.war < YZ.bond.eps[idx]) continue;
-    YK.epsSeen[c.n] = idx + 1;
+    c.eps = idx + 1; // 名前を変えても見た回数は変わらない
     c.loy = clamp(c.loy + YZ.bond.loyUp, 0, 100);
     ykSave();
     const L = [
@@ -60949,7 +62801,7 @@ function updateV4(dt) {
   if (heatN() >= YB.heatMax && !SC.on && !INC.some(i => i.gasa && !i.done)) {
     YK.raidT = (YK.raidT || 0) + 1;
     if (YK.raidT === YZ.raid.need - 15) showMsg('🚨 刑事の動きが慌ただしい…ガサ入れが近いかもしれない', 3);
-    if (YK.raidT >= YZ.raid.need) raidEvent();
+    if (YK.raidT >= YZ.raid.need && sceneOK()) raidEvent(); // 乱闘などの最中は、終わるまで待つ
   } else YK.raidT = Math.max(0, (YK.raidT || 0) - 2);
   // 忠誠の目減り（長く一緒に戦っていない組員）
   loyT += 1;
@@ -60957,9 +62809,11 @@ function updateV4(dt) {
     loyT = 0;
     for (const c of YK.crew) {
       crewFix(c);
-      if (G.time - (c.lastWar || 0) > YZ.bond.decayT && c.loy > 0) c.loy = Math.max(0, c.loy - YZ.bond.decay);
+      c.idle += YZ.bond.decayT;
+      if (c.idle > YZ.bond.decayT && c.loy > 0) c.loy = Math.max(0, c.loy - YZ.bond.decay);
     }
   }
+  titleTick();
   bondT -= 1;
   if (bondT <= 0) {
     bondT = 15;
@@ -60970,6 +62824,19 @@ function updateV4(dt) {
     player.dmg = Math.max(0, player.dmg - 1);
 }
 v4Init();
+// 前の版のセーブ：通算の奪取数・病院送りの回数を補い、持っている称号を記録する。護送の途中で閉じていたら半分戻す
+if (!YK.v5) {
+  YK.capAll = Math.max(YK.capAll || 0, takenN());
+  YK.hospN = (G.totals && G.totals.kia) || 0;
+  if (YK.vault.home) {
+    YK.cash += YK.vault.home;
+    delete YK.vault.home;
+  }
+  titleTick(true);
+  YK.v5 = 1;
+}
+escSettle(false, true);
+if (YK.name) ykSave();
 
 // 起動処理と毎フレームのループ frame()
 // 出陣の位置：自分の本部の前（受付パッドの道路側）。徒歩なら歩道、車両なら車線
@@ -61125,6 +62992,39 @@ window.__T = {
   BSTR,
   BOOST,
   DOG,
+  raidEvent,
+  raidTarget,
+  vaultAccrue,
+  vaultTotal,
+  escortStart,
+  escSettle,
+  modCostOf,
+  ownPerk,
+  trustAt,
+  trustAdd,
+  titlesGot,
+  titleTick,
+  TITLES,
+  zenSet,
+  zenTick,
+  zenWave,
+  bondCheck,
+  updateV4,
+  crewFix,
+  TRAITS,
+  teamList,
+  teamSet,
+  teamMax,
+  crewHasTrait,
+  restHasTrait,
+  sceneOK,
+  jobFar,
+  YZ,
+  kobDown,
+  truceCost,
+  setTM: k => {
+    TECHO_MODE = k;
+  },
   YE,
   BOSS,
   TELE,
@@ -61175,6 +63075,9 @@ window.__T = {
   bossOn,
   faceSVG,
   JOB: () => JOB,
+  setJob: () => {
+    JOB = null;
+  },
   dogHit,
   BIGMAP,
   SCOPE,
@@ -61318,6 +63221,7 @@ window.__T = {
   dsecHalfFloorAt,
   csSolve,
   BDMG,
+  FBS, FIRE, fbOf, fbOK, fbBlast, fbTop, fbIgnite, updateRuin, ruinReset, LMF, lmFire, RUIN, FT, ftSpawn, updateFtruck, dmgOf, fixCost, baseFix, copDown, copLate, fbHurt,
   bdmgHit,
   bdmgBlast,
   bdmgReset,

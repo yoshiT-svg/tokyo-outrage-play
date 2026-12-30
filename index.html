@@ -535,13 +535,13 @@ body.invcine #raptorOv {
   margin-bottom: 6px;
 }
 .lg1 {
-  font-family: "Russo One", "Arial Black", "Hiragino Sans", "Noto Sans JP", sans-serif;
+  font-family: "Russo One", sans-serif;
   font-size: 26px;
   letter-spacing: 0.42em;
   color: #9fb3c8;
 }
 .lg2 {
-  font-family: "Russo One", "Arial Black", "Hiragino Sans", "Noto Sans JP", sans-serif;
+  font-family: "Russo One", sans-serif;
   font-size: 44px;
   color: #ffd400;
   letter-spacing: 0.04em;
@@ -662,7 +662,7 @@ body.invcine #raptorOv {
   background: linear-gradient(90deg, #ffb300, #ffd400);
 }
 .bst {
-  font-family: "Russo One", "Arial Black", "Hiragino Sans", "Noto Sans JP", sans-serif;
+  font-family: "Russo One", sans-serif;
   opacity: 0.6;
   margin-top: 3px;
   font-size: 10px;
@@ -5066,7 +5066,7 @@ html[lang="en"] .np .rec dl {
 <script>
 (()=>{
 'use strict';
-const BUILD_ID='19aa8c5365';window.__BUILD=BUILD_ID;
+const BUILD_ID='94e46bb3b9';window.__BUILD=BUILD_ID;
 // 共通の土台：DOM参照・保存(store)・乱数(RR)・数学ヘルパー
 const $ = id => document.getElementById(id);
 const cv = $('c');
@@ -65422,7 +65422,7 @@ function buildVsel() {
           : s.two
             ? T_('<span class="vtag">二輪</span>')
             : k === 'foot'
-              ? ''
+              ? T_('<span class="vtag">武器6種</span>')
               : '';
     d.dataset.k = k;
     const nm = T_(s.sn || s.name);

@@ -2516,7 +2516,7 @@ body.bigOn #area {
   margin-right: 5px;
   vertical-align: 0;
 }
-/* ===== ホーム画面：続きから出勤／最初から */
+/* ===== ホーム画面：続きから出陣／最初から */
 #startBtn small {
   display: block;
   font-size: 11px;
@@ -3025,7 +3025,7 @@ body.tablet.mis #area {
     transform: translate(-50%, -62%) scale(0.95);
   }
 }
-/* ===== 警察手帳 */
+/* ===== 組の帳簿 */
 #techoOv {
   z-index: 12;
   background: rgba(0, 0, 0, 0.55);
@@ -3654,7 +3654,7 @@ body.tablet .tb.ub .ico.md {
   -webkit-backdrop-filter: blur(4px);
   letter-spacing: 0.02em;
 }
-/* 上部補助ボタン（一時停止・視点・非番） */
+/* 上部補助ボタン（一時停止・視点・引き上げ） */
 .hb {
   display: inline-flex;
   align-items: center;
@@ -3832,7 +3832,7 @@ body.bigOn #killLog {
 }
 
 /* ===== v61 画面最適化：モニター内ボタン／補助トレイ／記号ラベル ===== */
-/* ポーズ・視点・非番はステータスモニター（#tl）の中の段へ（スティック上端から退避） */
+/* ポーズ・視点・引き上げはステータスモニター（#tl）の中の段へ（スティック上端から退避） */
 #tlBtns {
   display: flex;
   gap: 6px;
@@ -4915,9 +4915,9 @@ html[lang="en"] .np .rec dl {
     <div class="mtop"><div class="logo"><div class="lg1">東京OUTRAGE</div><div class="lg2">YAKUZA TURF WAR</div><div class="lg3">裏社会の頂点へ、のし上がれ</div></div><div class="mtr"><div id="mRank"></div></div></div>
     <div class="tag" id="menuSub">名もない組の若中から始まる、東京のシマ争い。9つの勢力と警察を相手に三つ巴の乱闘を勝ち抜き、金と拠点を集めて組長へ。そして東京統一へ。</div>
     <div id="modeSel"><button class="b" data-m="free">🗺 シマ争い<small>自由に進める・時間無制限</small></button><button class="b" data-m="mission">🎯 親分の命令<small>3つの命令・10分・賞金</small></button></div>
-    <div id="clanCard"></div>
     <button class="b guideB" id="guideBtn">📖 ゲームガイド<small>遊び方・敵・武器・特別兵器・車・シマ・ランク・操作</small></button>
     <button class="b guideB" id="techoBtn">📒 組の帳簿<small>通算の成績と、これまでのシノギの記録</small></button>
+    <div id="clanCard"></div>
     <div class="sect" id="secVeh">VEHICLE / 車</div>
     <div id="vsel"></div>
     <div class="sect" id="secArm">STYLE / 服装</div>
@@ -4925,6 +4925,21 @@ html[lang="en"] .np .rec dl {
     <div class="sect" id="secDiff">DIFFICULTY / 難易度</div><div id="diffSel"><button data-d="easy">イージー</button><button data-d="normal">ノーマル</button><button data-d="hard">ハード</button></div><div id="diffInfo"></div>
     <div id="startWrap"><button class="b big" id="startBtn">▶ 出陣</button><button class="b" id="restartBtn" hidden>🆕 最初から<small>新しい組で</small></button><button class="b" id="offMBtn" hidden>🏁 引き上げる</button><button class="b" id="quitBtn" hidden>🏠 ホームへ（自動保存）</button></div>
     <div class="opts"><button class="b" id="viewMBtn">視点</button><button class="b" id="todBtn">時間帯</button><button class="b" id="qBtn">画質</button><button class="b" id="sndBtn">音</button><button class="b" id="ctrlBtn">操作</button><button class="b" id="sensBtn">ハンドル感度</button><button class="b" id="wxBtn">天気</button><button class="b" id="hapBtn">振動</button><button class="b" id="plockBtn">FPSマウス</button><button class="b" id="fsBtn">⛶ 全画面</button></div>
+    <details id="mDetails">
+      <summary>くわしい説明（全部）</summary>
+      <div>
+      ・<b>🗺シマ争い／🎯親分の命令</b>（ホーム画面のいちばん上で選ぶ）：シマ争いは自由に進めて時間無制限。親分の命令は命令3つ・制限時間10分・賞金つき。<br>
+      ・<b>👊カチコミ</b>：敵の拠点（本部8・小拠点24。地図の◆と小さな家）を撃つか、近くでアクションすると抗争開始。全員倒せば自分のシマになり、建物の看板に自組織の名前が付く。奪った拠点は敵に奪い返されることもある。<br>
+      ・<b>ランク</b>：若中→若頭補佐→若頭→組長。金と拠点数で上がる。池袋サンシャイン60の賄賂で1ランク昇格もできる（手配度も消える）。<br>
+      ・<b>💴みかじめ料と金庫</b>：拠点から1分ごとに収入。うち30%は各拠点の金庫に溜まり、金庫タブから本部へ護送すると+10%の手間賃（道中で襲われることも）。拠点ごとに固有の効果と、店の信頼（仁義）がある。<br>
+      ・<b>経営</b>：拠点の窓口で拠点の強化・舎弟の配置・フロント企業・武器の改造ができる。名のある組員は戦うほど育ち、特性と絆（連携技）を持つ。<br>
+      ・<b>🚨手配度とガサ入れ</b>：暴れるほど手配度が上がり、警察が乱闘に割って入る。★5が続くと自分の拠点にガサ入れが入る（守る／逃がす／賄賂の三択）。<br>
+      ・<b>シノギ</b>：用心棒・債権回収・シマの見回り・賭場（丁半）などで金を稼ぐ。街では小さなシノギ（ケンカの仲裁・取り立てなど）も起きる。<br>
+      ・<b>📒組の帳簿</b>（ホーム画面）：通算の成績と、これまでのシノギの記録（最大50件）、抗争年表、実績・称号が見られる。<br>
+      ・<b>特別兵器</b>：イージス艦・ドローン基地・F-22要請などはチート扱い（稼ぎ25%など）。ランク制限があるものもある。詳しくはゲームガイドへ。<br>
+      ・<b>統一後</b>：東京統一のあとは浪花連合の侵攻→東西決戦→二代目へ。条件を満たすと手打ち不可の「全面抗争」も解放される。季節（正月・夏祭り・年末）で街の条件が変わる。<br>
+      </div>
+    </details>
 
   </div>
 </div>
@@ -5010,7 +5025,7 @@ html[lang="en"] .np .rec dl {
 <script>
 (()=>{
 'use strict';
-const BUILD_ID='d8ef9574db';window.__BUILD=BUILD_ID;
+const BUILD_ID='9dae38568c';window.__BUILD=BUILD_ID;
 // 共通の土台：DOM参照・保存(store)・乱数(RR)・数学ヘルパー
 const $ = id => document.getElementById(id);
 const cv = $('c');
